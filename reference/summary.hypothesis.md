@@ -34,5 +34,5 @@ summary(h)
 #> H₀: No effect
 #> H₁: There is an effect
 #> Significance level (α = 0.05)
-#> Declared: 2026-12-13 12:54:30
+#> Declared: 2026-12-13 13:24:00
 ```

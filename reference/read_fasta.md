@@ -66,7 +66,7 @@ tmp <- tempfile(fileext = ".fasta")
 writeLines(fasta_lines, tmp)
 seqs <- read_fasta(tmp)
 print(seqs)
-#> FASTA Sequences (file494840193ae1.fasta)
+#> FASTA Sequences (file220468a3c4b5.fasta)
 #>   2 sequence(s)  |  type: nucleotide
 #>   Lengths: 20, 20 
 ```
