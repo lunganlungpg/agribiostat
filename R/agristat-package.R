@@ -37,5 +37,6 @@
 #'
 #' @author Lung An Lung Pg \email{lunganlungpg@@example.com}
 #'
+#' @importFrom stats density model.frame terms
 #' @keywords internal
 "_PACKAGE"

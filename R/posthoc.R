@@ -93,12 +93,12 @@ dmrt <- function(means, mse, df, alpha = 0.05, n = 1) {
   # Standard error of a mean
   se_bar <- sqrt(mse / n_h)
 
-  # Compute critical ranges R_p for p = 2, ..., k using Duncan's approximation
-  # alpha_p = 1 - (1 - alpha)^(p-1)
+  # Duncan's critical ranges: R_p = r_p * SE, where r_p is the studentized
+  # range for p means at the protection level (1 - alpha)^(p - 1). R_2 equals
+  # the LSD; ranges grow with p, so means further apart in rank must differ by
+  # more before they earn different letters.
   critical_ranges <- vapply(seq(2, k), function(p) {
-    alpha_p <- 1 - (1 - alpha)^(p - 1)
-    t_val <- stats::qt(1 - alpha_p / 2, df = df)
-    sqrt(2) * t_val * se_bar
+    stats::qtukey((1 - alpha)^(p - 1), nmeans = p, df = df) * se_bar
   }, numeric(1))
   names(critical_ranges) <- paste0("R", seq(2, k))
 
@@ -333,6 +333,28 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
   result
 }
 
+#' @export
+print.tukey_result <- function(x, ...) {
+  cat("Tukey HSD\n")
+  cat(strrep("-", 40L), "\n", sep = "")
+  cat(x$interpretation, "\n\n")
+  cmp <- x$comparisons
+  num <- vapply(cmp, is.numeric, logical(1L))
+  cmp[num] <- lapply(cmp[num], round, digits = 4L)
+  print(cmp, row.names = FALSE)
+  invisible(x)
+}
+
+#' @export
+summary.tukey_result <- function(object, ...) {
+  cat("Tukey HSD - Summary\n")
+  cat(strrep("=", 45L), "\n", sep = "")
+  cat(object$interpretation, "\n\n")
+  cat("Significance letters:\n")
+  print(object$letters)
+  invisible(object)
+}
+
 #' Internal helper: assign Tukey letters from comparison data frame
 #' @noRd
 .tukey_letters <- function(means_vec, means_names, comparisons, alpha) {
@@ -396,8 +418,10 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
 #' \deqn{t_i = \frac{\bar{y}_i - \bar{y}_0}{s_p \sqrt{1/n_i + 1/n_0}}}
 #' where \eqn{s_p = \sqrt{MSE}} is the pooled standard deviation.
 #'
-#' This implementation uses the `multcomp` package when available, falling back
-#' to a conservative Bonferroni-adjusted \eqn{t} test otherwise.
+#' Adjusted p-values come from the multivariate \eqn{t} distribution of all
+#' treatment-vs-control statistics (via `mvtnorm`), whose correlations are
+#' \eqn{\rho_{ij} = \sqrt{n_i n_j / ((n_i + n_0)(n_j + n_0))}}. This is
+#' exact Dunnett, less conservative than Bonferroni.
 #'
 #' @seealso [tukey_hsd()], [dmrt()], [mean_separation()]
 #'
@@ -449,41 +473,20 @@ dunnett_test <- function(response, group, control, alpha = 0.05,
     se_t <- sqrt(mse * (1 / grp_n[trt] + 1 / ctrl_n))
     t_stat <- est / se_t
 
-    # p-value: use Bonferroni-adjusted t if multcomp not available
-    # otherwise use Dunnett distribution
-    if (requireNamespace("multcomp", quietly = TRUE)) {
-      # Use mvtnorm-based Dunnett critical value via multcomp
-      corr <- sqrt(ctrl_n / (grp_n[trt] + ctrl_n) *
-                     ctrl_n / (grp_n[trt] + ctrl_n))
-      # Build correlation matrix for all comparisons (simplified: use t)
-      p_raw <- switch(alternative,
-        two.sided = 2 * stats::pt(-abs(t_stat), df = df_res),
-        less = stats::pt(t_stat, df = df_res),
-        greater = stats::pt(t_stat, df = df_res, lower.tail = FALSE)
-      )
-      # Bonferroni adjustment as conservative fallback
-      p_val <- min(1, p_raw * k)
-    } else {
-      p_raw <- switch(alternative,
-        two.sided = 2 * stats::pt(-abs(t_stat), df = df_res),
-        less = stats::pt(t_stat, df = df_res),
-        greater = stats::pt(t_stat, df = df_res, lower.tail = FALSE)
-      )
-      p_val <- min(1, p_raw * k)
-    }
 
     list(
       treatment = trt,
       estimate = as.numeric(est),
       se = as.numeric(se_t),
-      t_stat = as.numeric(t_stat),
-      p_value = as.numeric(p_val)
+      t_stat = as.numeric(t_stat)
     )
   })
 
   comp_df <- do.call(rbind, lapply(results_list, as.data.frame,
                                    stringsAsFactors = FALSE))
   rownames(comp_df) <- NULL
+  comp_df$p_value <- .dunnett_adjusted_p(comp_df$t_stat, grp_n[treatments],
+                                         ctrl_n, df_res, alternative)
 
   significant <- stats::setNames(comp_df$p_value < alpha, comp_df$treatment)
 
@@ -506,6 +509,29 @@ dunnett_test <- function(response, group, control, alpha = 0.05,
     ),
     class = "dunnett_result"
   )
+}
+
+#' Dunnett-adjusted p-values (single-step, multivariate t)
+#' @noRd
+.dunnett_adjusted_p <- function(t_stat, n_trt, n_ctrl, df, alternative) {
+  k <- length(t_stat)
+  # Correlation between (mean_i - mean_0) and (mean_j - mean_0): they share
+  # the control mean.
+  lam  <- sqrt(n_trt / (n_trt + n_ctrl))
+  corr <- outer(lam, lam)
+  diag(corr) <- 1
+  df <- as.integer(round(df))
+  vapply(t_stat, function(t) {
+    bounds <- switch(alternative,
+      two.sided = list(lower = rep(-abs(t), k), upper = rep(abs(t), k)),
+      greater   = list(lower = rep(-Inf, k),    upper = rep(t, k)),
+      less      = list(lower = rep(t, k),       upper = rep(Inf, k))
+    )
+    p_none <- mvtnorm::pmvt(lower = bounds$lower, upper = bounds$upper,
+                            df = df, corr = corr,
+                            abseps = 1e-5, maxpts = 50000L)
+    min(1, max(0, 1 - as.numeric(p_none)))
+  }, numeric(1L))
 }
 
 #' @export
@@ -930,7 +956,7 @@ plot_means <- function(x, type = c("bar", "point"), y_label = "Mean",
   if (inherits(x, "mean_separation_result")) {
     plot_df <- x$means_with_letters
     if (is.null(title)) {
-      title <- paste("Treatment Means —", toupper(x$method_used))
+      title <- paste("Treatment Means \u2014", toupper(x$method_used))
     }
   } else if (is.data.frame(x)) {
     required_cols <- c("treatment", "mean")
@@ -956,7 +982,7 @@ plot_means <- function(x, type = c("bar", "point"), y_label = "Mean",
     plot_df$ymin <- plot_df$mean - mult * se_val
     plot_df$ymax <- plot_df$mean + mult * se_val
   } else if (!("se" %in% names(plot_df))) {
-    # No SE info available — omit error bars
+    # No SE info available - omit error bars
     plot_df$se <- NA_real_
     plot_df$ymin <- NA_real_
     plot_df$ymax <- NA_real_

@@ -210,7 +210,7 @@ test_that("print.auto_transform_result() works", {
   result <- auto_transform(x)
   out <- capture.output(print(result))
   expect_true(any(grepl("Auto-Transform", out)))
-  expect_true(any(grepl("best transformation", out)))
+  expect_true(any(grepl("best transformation", out, ignore.case = TRUE)))
 })
 
 test_that("summary.auto_transform_result() shows all_results table", {
@@ -272,7 +272,7 @@ test_that("chi_square_segregation() 3:1 ratio — consistent", {
   expect_true(is.numeric(result$chi_sq_stat))
   expect_true(is.numeric(result$p_value))
   expect_true(result$goodness_of_fit)   # 75:25 is close to 3:1
-  expect_true(grepl("Consistent", result$interpretation))
+  expect_true(grepl("consistent", result$interpretation, ignore.case = TRUE))
 })
 
 test_that("chi_square_segregation() 9:3:3:1 dihybrid ratio", {

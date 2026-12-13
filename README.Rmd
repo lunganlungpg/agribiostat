@@ -16,12 +16,12 @@ knitr::opts_chunk$set(
 # agristat
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/lunganlungpg/agristat/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/lunganlungpg/agristat/actions/workflows/R-CMD-check.yaml)
-[![pkgdown](https://github.com/lunganlungpg/agristat/actions/workflows/pkgdown.yaml/badge.svg)](https://lunganlungpg.github.io/agristat/)
+[![R-CMD-check](https://github.com/lunganlungpg/agribiostat/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/lunganlungpg/agribiostat/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/lunganlungpg/agribiostat/actions/workflows/pkgdown.yaml/badge.svg)](https://lunganlungpg.github.io/agribiostat/)
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![R >= 4.1.0](https://img.shields.io/badge/R-%3E%3D%204.1.0-blue.svg)](https://www.r-project.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Documentation](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://lunganlungpg.github.io/agristat/)
+[![Documentation](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://lunganlungpg.github.io/agribiostat/)
 <!-- badges: end -->
 
 > **Comprehensive Biostatistical Suite for Agricultural and Genetic Research**  
@@ -101,11 +101,11 @@ Install the development version from GitHub using `pak` (recommended) or `devtoo
 ```r
 # Option 1: Using pak (fastest)
 # install.packages("pak")
-pak::pak("lunganlungpg/agristat")
+pak::pak("lunganlungpg/agribiostat")
 
 # Option 2: Using devtools / remotes
 # install.packages("devtools")
-devtools::install_github("lunganlungpg/agristat")
+devtools::install_github("lunganlungpg/agribiostat")
 ```
 
 ---
@@ -230,7 +230,7 @@ Explore the step-by-step guides for each research domain:
 ## 🛠️ Requirements & Dependencies
 
 - **R**: `>= 4.1.0`
-- **Core Dependencies**: `ggplot2`, `dplyr`, `tidyr`, `readr`, `sf`, `car`, `agricolae`, `lme4`, `nlme`, `multcomp`, `ape`, `phangorn`, `survival`
+- **Core Dependencies**: `ggplot2`, `readr`, `rlang`, `sf`, `car`, `lme4`, `mvtnorm`, `ape`, `phangorn`
 - **Optional / Suggested**: `testthat`, `knitr`, `rmarkdown`, `pkgdown`, `ggtree`, `officer`, `flextable`
 
 ---
@@ -245,7 +245,7 @@ If you use `agristat` in your agricultural research, field trials, or graduate t
   author = {Lung An and Lung Pg},
   year   = {2026},
   note   = {R package version 1.0.0},
-  url    = {https://github.com/lunganlungpg/agristat}
+  url    = {https://github.com/lunganlungpg/agribiostat}
 }
 ```
 

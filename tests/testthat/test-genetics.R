@@ -62,7 +62,7 @@ test_that("design_incomplete_block: layout has correct columns", {
 
 test_that("design_incomplete_block: each genotype appears r times", {
   genos <- paste0("G", 1:7)
-  d <- design_incomplete_block(genos, block_size = 7L, replicates = 3L,
+  d <- design_incomplete_block(genos, block_size = 3L, replicates = 3L,
                                seed = 3L)
   counts <- table(d$layout$genotype)
   expect_true(all(counts == 3L))

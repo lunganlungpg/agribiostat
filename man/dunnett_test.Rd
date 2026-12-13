@@ -50,8 +50,10 @@ statistic for treatment \eqn{i} vs control is:
 \deqn{t_i = \frac{\bar{y}_i - \bar{y}_0}{s_p \sqrt{1/n_i + 1/n_0}}}
 where \eqn{s_p = \sqrt{MSE}} is the pooled standard deviation.
 
-This implementation uses the \code{multcomp} package when available, falling back
-to a conservative Bonferroni-adjusted \eqn{t} test otherwise.
+Adjusted p-values come from the multivariate \eqn{t} distribution of all
+treatment-vs-control statistics (via \code{mvtnorm}), whose correlations are
+\eqn{\rho_{ij} = \sqrt{n_i n_j / ((n_i + n_0)(n_j + n_0))}}. This is
+exact Dunnett, less conservative than Bonferroni.
 }
 \examples{
 set.seed(1)

@@ -8,7 +8,7 @@ Please review our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 ## Reporting Bugs
 
-1. Check [existing issues](https://github.com/lunganlungpg/agristat/issues).
+1. Check [existing issues](https://github.com/lunganlungpg/agribiostat/issues).
 2. Open a new issue with a minimal reproducible example (`reprex::reprex()`).
 3. Describe expected vs. actual behaviour.
 

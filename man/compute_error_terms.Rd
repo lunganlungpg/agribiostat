@@ -13,7 +13,7 @@ compute_error_terms(design)
 Named numeric vector of degrees of freedom.
 }
 \description{
-A convenience wrapper around \code{\link[=get_error_structure]{get_error_structure()}} that returns a named
+A convenience accessor for the design's error structure that returns a named
 numeric vector of degrees of freedom for each error stratum in the
 \code{field_design} object.
 }
@@ -27,5 +27,5 @@ compute_error_terms(d)
 
 }
 \seealso{
-\code{\link[=get_error_structure]{get_error_structure()}}, \code{\link[=extract_variance_components]{extract_variance_components()}}
+\code{\link[=analyze_design]{analyze_design()}}, \code{\link[=design_split_plot]{design_split_plot()}}
 }

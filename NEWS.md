@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## agristat 1.0.1
+
+### Fixed
+
+- The internal helpers `.is_whole_number()`, `.validate_data_frame()`,
+  `.check_column_exists()`, `format_p_value()` and `format_statistic()` were
+  called everywhere but never defined, so most design and genetics functions
+  stopped with "could not find function". They now exist (160 test failures
+  down to 0).
+- `dmrt()` critical ranges now use the studentized range,
+  \eqn{R_p = q_{(1-\alpha)^{p-1}}(p, df) \cdot SE}. They previously used a
+  t quantile at a growing alpha, so ranges *shrank* with p and DMRT was more
+  liberal than an unprotected LSD.
+- `dunnett_test()` now gives true Dunnett (multivariate t) p-values via
+  `mvtnorm`; both code paths previously computed Bonferroni.
+- `get_error_structure()` and `extract_variance_components()`, announced in
+  1.0.0 and used in the field-designs vignette, are now actually exported.
+- `tukey_hsd()` results gain `print()` and `summary()` methods.
+- `read_fasta()` no longer labels DNA containing the IUPAC code `D` as protein.
+- Saturated JC69 distances (unrelated sequences) no longer crash tree building;
+  they are capped with a warning. `reroot_tree()` works with a single tip, and
+  ML trees start from a strictly binary NJ tree.
+- R CMD check: removed five unused Imports (`agricolae`, `dplyr`, `nlme`,
+  `survival`, `tidyr`), declared `writexl`, escaped non-ASCII code, fixed
+  broken Rd links and repository URLs (`lunganlungpg/agribiostat`), and dropped
+  the empty `data/` directory.
+
 ## agristat 1.0.0
 
 ### Added

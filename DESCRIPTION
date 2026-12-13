@@ -1,8 +1,8 @@
 Package: agristat
 Type: Package
 Title: Comprehensive Biostatistical Suite for Agricultural and Genetic Research
-Version: 1.0.0
-Date: 2026-04-07
+Version: 1.0.1
+Date: 2026-12-13
 Authors@R: person("Lung An", "Lung Pg", email = "lunganlungpg@example.com", role = c("aut", "cre"))
 Description: A comprehensive R package implementing all six AgriStat modules for
     agricultural research: (1) data ingestion with hypothesis tracking and assumption
@@ -16,13 +16,11 @@ License: GPL (>= 3)
 Encoding: UTF-8
 RoxygenNote: 7.3.2
 Roxygen: list(markdown = TRUE)
-URL: https://github.com/lunganlungpg/agristat
-BugReports: https://github.com/lunganlungpg/agristat/issues
+URL: https://github.com/lunganlungpg/agribiostat, https://lunganlungpg.github.io/agribiostat/
+BugReports: https://github.com/lunganlungpg/agribiostat/issues
 Depends: R (>= 4.1.0)
 Imports:
     ggplot2 (>= 3.4.0),
-    dplyr,
-    tidyr,
     readr,
     rlang,
     stats,
@@ -30,13 +28,10 @@ Imports:
     tools,
     sf,
     car,
-    agricolae,
     lme4,
-    nlme,
-    multcomp,
+    mvtnorm,
     ape,
     phangorn,
-    survival
 Suggests:
     testthat (>= 3.0.0),
     knitr,
@@ -48,5 +43,6 @@ Suggests:
     msa,
     ggtree,
     officer,
-    flextable
+    flextable,
+    writexl
 Config/testthat/edition: 3

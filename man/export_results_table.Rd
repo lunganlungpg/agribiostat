@@ -46,12 +46,10 @@ are Markdown, HTML, LaTeX, and CSV.
 }
 \examples{
 set.seed(1)
-dat <- data.frame(
-  yield = c(rnorm(5, 4), rnorm(5, 5), rnorm(5, 3)),
-  trt   = rep(c("A", "B", "C"), each = 5)
-)
 d   <- design_crd(c("A", "B", "C"), replicates = 5L, seed = 1L)
-res <- analyze_design(d, response = "yield", data = d$layout)
+dat <- d$layout
+dat$yield <- rnorm(nrow(dat), mean = 4)
+res <- analyze_design(d, response = "yield", data = dat)
 cat(export_results_table(res))
 
 }

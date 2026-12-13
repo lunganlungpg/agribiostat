@@ -8,10 +8,16 @@
 
 make_dna_fasta <- function(n = 4, len = 40, file = tempfile(fileext = ".fasta")) {
   set.seed(123)
-  bases   <- c("A", "T", "G", "C")
-  headers <- paste0(">Seq", seq_len(n))
-  seqs    <- vapply(seq_len(n), function(i) {
-    paste(sample(bases, len, replace = TRUE), collapse = "")
+  bases    <- c("A", "T", "G", "C")
+  headers  <- paste0(">Seq", seq_len(n))
+  ancestor <- sample(bases, len, replace = TRUE)
+  # Descendants of one ancestor with ~10% point mutations: related, like real
+  # data. Unrelated random sequences saturate JC69 distances.
+  seqs <- vapply(seq_len(n), function(i) {
+    s   <- ancestor
+    hit <- stats::runif(len) < 0.10
+    s[hit] <- sample(bases, sum(hit), replace = TRUE)
+    paste(s, collapse = "")
   }, character(1L))
   lines <- unlist(mapply(c, headers, seqs, SIMPLIFY = FALSE))
   writeLines(lines, file)

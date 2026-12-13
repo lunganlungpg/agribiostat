@@ -13,8 +13,8 @@ tree visualization, and export to standard formats (Newick/Nexus).
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/lunganlungpg/agristat}
-  \item Report bugs at \url{https://github.com/lunganlungpg/agristat/issues}
+  \item \url{https://github.com/lunganlungpg/agribiostat}
+  \item Report bugs at \url{https://github.com/lunganlungpg/agribiostat/issues}
 }
 
 }

@@ -1,4 +1,4 @@
-url: https://lunganlungpg.github.io/agristat/
+url: https://lunganlungpg.github.io/agribiostat/
 template:
   bootstrap: 5
   bootswatch: flatly
@@ -16,7 +16,7 @@ navbar:
   components:
     intro:
       text: Get Started
-      href: articles/agristat.html
+      href: articles/01-data-ingestion.html
     reference:
       text: Reference
       href: reference/index.html
@@ -40,7 +40,8 @@ navbar:
       href: news/index.html
     github:
       icon: fa-github
-      href: https://github.com/lunganlungpg/agristat
+      aria-label: GitHub repository
+      href: https://github.com/lunganlungpg/agribiostat
 
 reference:
   - title: "Package overview"
@@ -77,6 +78,8 @@ reference:
       - design_augmented
       - analyze_design
       - compute_error_terms
+      - get_error_structure
+      - extract_variance_components
       - plot_field_layout
       - plot_anova_diagnostics
 
@@ -141,6 +144,16 @@ reference:
       - thesis_template_results
       - thesis_template_discussion
       - fill_template
+
+  - title: "Print and summary methods"
+    contents:
+      - starts_with("print.")
+      - starts_with("summary.")
+
+  - title: "Classes and topic overviews"
+    contents:
+      - new_field_design
+      - phylogenetics
 
 footer:
   structure:

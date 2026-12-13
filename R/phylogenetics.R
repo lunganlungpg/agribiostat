@@ -338,6 +338,10 @@ build_tree_ml <- function(alignment, model = NULL, optimize = TRUE, ...) {
     phydat   <- .aln_mat_to_phydat(aln_mat, seq_type)
     dist_mat <- .compute_distance_matrix(aln_mat, seq_type, "JC69")
     nj_tree  <- ape::nj(dist_mat)
+    # phangorn's NNI search needs a strictly binary start tree with positive
+    # branch lengths; NJ can return polytomies and zero/negative edges.
+    nj_tree  <- ape::multi2di(nj_tree, random = FALSE)
+    nj_tree$edge.length <- pmax(nj_tree$edge.length, 1e-8)
     pml_fit  <- phangorn::pml(nj_tree, data = phydat, model = model, ...)
     if (optimize) {
       pml_fit <- phangorn::optim.pml(
@@ -862,6 +866,10 @@ reroot_tree <- function(tree, outgroup) {
 
   if (is.numeric(outgroup)) {
     node <- as.integer(outgroup)
+    # Tip numbers (1..Ntip) are not internal nodes; root on the tip itself.
+    if (length(node) == 1L && node <= length(tip_labels)) {
+      return(ape::root(phylo_obj, outgroup = node, resolve.root = TRUE))
+    }
   } else {
     missing_tips <- setdiff(outgroup, tip_labels)
     if (length(missing_tips) > 0L) {
@@ -870,11 +878,12 @@ reroot_tree <- function(tree, outgroup) {
         paste(missing_tips, collapse = ", ")
       ))
     }
-    node <- if (length(outgroup) == 1L) {
-      which(tip_labels == outgroup)
-    } else {
-      ape::getMRCA(phylo_obj, outgroup)
+    if (length(outgroup) == 1L) {
+      # ape::root(node = ) only accepts internal nodes; a single tip goes in
+      # as `outgroup`.
+      return(ape::root(phylo_obj, outgroup = outgroup, resolve.root = TRUE))
     }
+    node <- ape::getMRCA(phylo_obj, outgroup)
   }
 
   ape::root(phylo_obj, node = node, resolve.root = TRUE)
@@ -986,7 +995,9 @@ extract_bootstrap_values <- function(bootstrap) {
   chars     <- chars[nchar(chars) > 0L]
 
   dna_only  <- c("A","C","G","T","N","R","Y","W","S","K","M","B","D","H","V")
-  prot_only <- c("D","E","F","I","L","P","Q")
+  # Letters that can only be amino acids. "D" is deliberately absent: it is also
+  # the IUPAC nucleotide code for "not C" (A/G/T).
+  prot_only <- c("E","F","I","L","P","Q")
 
   if (all(chars %in% dna_only) && !any(chars %in% prot_only)) {
     "nucleotide"
@@ -1056,6 +1067,26 @@ extract_bootstrap_values <- function(bootstrap) {
     }
   }
   diag(dm) <- 0
+  .cap_saturated_distances(dm)
+}
+
+#' Replace saturated (infinite) distances so tree building can proceed
+#'
+#' JC69 is undefined once sequences differ at >= 75% of sites: they look no more
+#' alike than random sequences, and the model gives up with `Inf`. Tree
+#' builders cannot work with `Inf`, so such pairs get twice the largest finite
+#' distance, with a warning, because a tree built from noise should say so.
+#' @noRd
+.cap_saturated_distances <- function(dm) {
+  bad <- !is.finite(dm) & !is.na(dm)
+  if (!any(bad)) return(dm)
+  finite <- dm[is.finite(dm) & dm > 0]
+  cap <- if (length(finite) > 0L) 2 * max(finite) else 10
+  dm[bad] <- cap
+  warning(sprintf(
+    "%d pairwise distance(s) were saturated (sequences too divergent for the model); set to %.3g. Treat those branches with suspicion.",
+    sum(bad[upper.tri(bad)]), cap
+  ), call. = FALSE)
   dm
 }
 

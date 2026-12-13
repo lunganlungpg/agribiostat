@@ -950,7 +950,7 @@ analyze_design <- function(design, response, data) {
 
 #' Compute Error Term Degrees of Freedom for a Design
 #'
-#' A convenience wrapper around [get_error_structure()] that returns a named
+#' A convenience accessor for the design's error structure that returns a named
 #' numeric vector of degrees of freedom for each error stratum in the
 #' `field_design` object.
 #'
@@ -966,15 +966,78 @@ analyze_design <- function(design, response, data) {
 #' )
 #' compute_error_terms(d)
 #'
-#' @seealso [get_error_structure()], [extract_variance_components()]
+#' @seealso [analyze_design()], [design_split_plot()]
 #' @export
 compute_error_terms <- function(design) {
   if (!inherits(design, "field_design")) {
     rlang::abort("`design` must be a `field_design` object.")
   }
-  es <- design$error_structure
+  es <- get_error_structure(design)
   if (length(es) == 0L) return(numeric(0L))
   vapply(es, function(x) as.numeric(x$df), FUN.VALUE = numeric(1L))
+}
+
+#' Get the Error Structure of a Design
+#'
+#' Returns the theoretical error strata of a design: one entry per stratum,
+#' each with its degrees of freedom and the effects it is used to test. A
+#' split-plot has two strata (`whole_plot_error` and `sub_plot_error`), which
+#' is the whole point: test whole-plot factors against the whole-plot error,
+#' not the (smaller, friendlier, wrong) sub-plot error.
+#'
+#' @param design A `field_design` object.
+#'
+#' @return A named list of error strata.
+#'
+#' @examples
+#' d <- design_split_plot(c("I+", "I-"), c("V1", "V2", "V3"),
+#'                        blocks = 4L, seed = 1L)
+#' str(get_error_structure(d))
+#'
+#' @seealso [compute_error_terms()], [analyze_design()]
+#' @export
+get_error_structure <- function(design) {
+  if (!inherits(design, "field_design")) {
+    rlang::abort("`design` must be a `field_design` object.")
+  }
+  design$error_structure
+}
+
+#' Extract Variance Components from a Mixed Model
+#'
+#' Pulls the REML variance components out of a mixed model fitted by
+#' [analyze_design()] (split-plot and split-split-plot designs) or directly by
+#' [lme4::lmer()]. The result plugs straight into [calc_heritability()].
+#'
+#' @param model A fitted `lmerMod` object.
+#'
+#' @return A data frame with columns `source` and `variance`. For models that
+#'   are not `lmerMod` (e.g. an `aov` fit for a CRD) a warning is issued and
+#'   `NA` is returned, since a model without random effects has no variance
+#'   components to give.
+#'
+#' @examples
+#' d  <- design_split_plot(c("I+", "I-"), c("V1", "V2"), blocks = 4L, seed = 1L)
+#' df <- d$layout
+#' df$yield <- stats::rnorm(nrow(df), 10)
+#' m  <- analyze_design(d, response = "yield", data = df)
+#' extract_variance_components(m$model)
+#'
+#' @seealso [calc_heritability()]
+#' @export
+extract_variance_components <- function(model) {
+  if (!inherits(model, "lmerMod")) {
+    warning("`model` is not an lmerMod object; it has no variance components. Returning NA.",
+            call. = FALSE)
+    return(NA)
+  }
+  vc <- as.data.frame(lme4::VarCorr(model))
+  vc <- vc[is.na(vc$var2), , drop = FALSE]
+  data.frame(
+    source   = ifelse(vc$grp == "Residual", "residual", vc$grp),
+    variance = vc$vcov,
+    stringsAsFactors = FALSE
+  )
 }
 
 # ============================================================================

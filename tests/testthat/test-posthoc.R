@@ -298,7 +298,7 @@ test_that("test_contrasts: warns on non-orthogonal contrasts", {
     "A vs B"  = c(1, -1, 0),
     "A vs C"  = c(1, 0, -1)
   )
-  expect_warning(test_contrasts(fit, bad_cmat), NA)  # warning suppressed test
+  expect_warning(test_contrasts(fit, bad_cmat), "not orthogonal")
   # Should at least complete without error
   expect_s3_class(
     suppressWarnings(test_contrasts(fit, bad_cmat)),
@@ -650,4 +650,36 @@ test_that("mean_separation: unequal replication handled gracefully", {
   fit <- aov(y ~ trt, data = dat)
   res <- mean_separation(fit, method = "dmrt")
   expect_s3_class(res, "mean_separation_result")
+})
+
+# ============================================================================
+# Statistical regression tests
+# ============================================================================
+
+test_that("dmrt: R2 equals the LSD and ranges come from the studentized range", {
+  res  <- dmrt(c(A = 15, B = 13, C = 12, D = 10), mse = 2.5, df = 12, n = 4)
+  se   <- sqrt(2.5 / 4)
+  lsd  <- stats::qt(0.975, 12) * sqrt(2) * se
+  expect_equal(unname(res$critical_ranges["R2"]), lsd, tolerance = 1e-8)
+  expect_equal(unname(res$critical_ranges["R4"]),
+               stats::qtukey(0.95^3, nmeans = 4, df = 12) * se, tolerance = 1e-8)
+})
+
+test_that("dunnett_test: one treatment reduces to the plain t-test", {
+  set.seed(3)
+  y <- c(rnorm(6, 10), rnorm(6, 11))
+  g <- rep(c("ctrl", "A"), each = 6)
+  res <- dunnett_test(y, g, control = "ctrl")
+  tt  <- stats::t.test(y[g == "A"], y[g == "ctrl"], var.equal = TRUE)
+  expect_equal(res$comparisons$p_value, tt$p.value, tolerance = 1e-4)
+})
+
+test_that("dunnett_test: adjusted p-values are less conservative than Bonferroni", {
+  set.seed(7)
+  g <- rep(c("ctrl", "A", "B", "C"), times = c(6, 5, 6, 4))
+  y <- rnorm(21, 10) + c(ctrl = 0, A = 0.8, B = 1.5, C = 0.2)[g]
+  res  <- dunnett_test(y, g, control = "ctrl")
+  bonf <- pmin(1, 3 * 2 * stats::pt(-abs(res$comparisons$t_stat), res$df))
+  expect_true(all(res$comparisons$p_value <= bonf + 1e-6))
+  expect_true(all(res$comparisons$p_value >= 2 * stats::pt(-abs(res$comparisons$t_stat), res$df) - 1e-6))
 })
