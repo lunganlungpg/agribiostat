@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `reroot_tree()` with several outgroup tips failed on ape >= 5.8 ("ambiguous
+  resolution of the root node"); tip labels are now passed to ape directly.
+- `build_tree_ml()` no longer crashes when phangorn's NNI search rejects the
+  tree (e.g. after it drops duplicate sequences); it warns and keeps the NJ
+  topology.
 - The internal helpers `.is_whole_number()`, `.validate_data_frame()`,
   `.check_column_exists()`, `format_p_value()` and `format_statistic()` were
   called everywhere but never defined, so most design and genetics functions

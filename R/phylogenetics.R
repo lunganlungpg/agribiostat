@@ -344,15 +344,24 @@ build_tree_ml <- function(alignment, model = NULL, optimize = TRUE, ...) {
     nj_tree$edge.length <- pmax(nj_tree$edge.length, 1e-8)
     pml_fit  <- phangorn::pml(nj_tree, data = phydat, model = model, ...)
     if (optimize) {
-      pml_fit <- phangorn::optim.pml(
+      fit_ml <- function(nni) phangorn::optim.pml(
         pml_fit,
-        optNni        = TRUE,
+        optNni        = nni,
         optBf         = TRUE,
         optQ          = TRUE,
         optGamma      = TRUE,
-        rearrangement = "NNI",
+        rearrangement = if (nni) "NNI" else "none",
         control       = phangorn::pml.control(trace = 0)
       )
+      # phangorn drops duplicate sequences before NNI, which can leave a tree
+      # its NNI indexer rejects; keep the NJ topology and optimise the rest.
+      pml_fit <- tryCatch(fit_ml(TRUE), error = function(e) {
+        rlang::warn(paste0(
+          "NNI topology search failed (", conditionMessage(e), "); ",
+          "keeping the NJ topology and optimising branch lengths and model only."
+        ))
+        fit_ml(FALSE)
+      })
     }
     tree <- pml_fit$tree
   } else {
@@ -878,12 +887,10 @@ reroot_tree <- function(tree, outgroup) {
         paste(missing_tips, collapse = ", ")
       ))
     }
-    if (length(outgroup) == 1L) {
-      # ape::root(node = ) only accepts internal nodes; a single tip goes in
-      # as `outgroup`.
-      return(ape::root(phylo_obj, outgroup = outgroup, resolve.root = TRUE))
-    }
-    node <- ape::getMRCA(phylo_obj, outgroup)
+    # Tip labels go in as `outgroup`: ape finds their MRCA itself, which also
+    # works when that MRCA is the basal node of an unrooted tree (ape >= 5.8
+    # refuses `node =` there as ambiguous).
+    return(ape::root(phylo_obj, outgroup = outgroup, resolve.root = TRUE))
   }
 
   ape::root(phylo_obj, node = node, resolve.root = TRUE)
