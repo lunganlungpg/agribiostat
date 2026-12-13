@@ -46,7 +46,7 @@ jobs:
         shell: bash
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           # Upload is best-effort: tests already ran above; a missing token or Codecov outage should not fail CI.
           fail_ci_if_error: false
