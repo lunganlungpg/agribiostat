@@ -1,0 +1,14 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  01-data-ingestion: 01-data-ingestion.html
+  02-field-designs: 02-field-designs.html
+  03-genetics-gwas: 03-genetics-gwas.html
+  04-mean-separation: 04-mean-separation.html
+  05-phylogenetics: 05-phylogenetics.html
+  06-thesis-export: 06-thesis-export.html
+last_built: 2026-12-13T12:54Z
+urls:
+  reference: https://lunganlungpg.github.io/agribiostat/reference
+  article: https://lunganlungpg.github.io/agribiostat/articles
