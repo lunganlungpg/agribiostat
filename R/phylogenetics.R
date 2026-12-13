@@ -218,15 +218,26 @@ align_sequences <- function(sequences, method = "clustal", ...) {
   aln_mat <- NULL
   aln_obj <- NULL
 
+  ss <- NULL
   if (requireNamespace("msa", quietly = TRUE)) {
     seq_type   <- if (sequences$type == "nucleotide") "dna" else "protein"
     msa_method <- if (method == "clustal") "ClustalOmega" else "Muscle"
-    ss <- msa::msa(inputSeqs = seqs, method = msa_method,
-                   type = seq_type, ...)
-    aln_obj <- ss
+    ss <- tryCatch(
+      msa::msa(inputSeqs = seqs, method = msa_method, type = seq_type,
+               order = "input", ...),
+      error = function(e) {
+        rlang::warn(paste0("msa::msa() failed (", conditionMessage(e),
+                           "); falling back to gap-padded sequences."))
+        NULL
+      }
+    )
+  }
+  if (!is.null(ss)) {
+    aln_obj  <- ss
     aln_strs <- as.character(ss)
     aln_mat  <- do.call(rbind, strsplit(aln_strs, ""))
-    rownames(aln_mat) <- names(seqs)
+    # Label rows from msa's own output, never by position.
+    rownames(aln_mat) <- if (!is.null(names(aln_strs))) names(aln_strs) else names(seqs)
   } else {
     max_len <- max(nchar(seqs))
     padded  <- vapply(seqs, function(s) {
@@ -890,7 +901,17 @@ reroot_tree <- function(tree, outgroup) {
     # Tip labels go in as `outgroup`: ape finds their MRCA itself, which also
     # works when that MRCA is the basal node of an unrooted tree (ape >= 5.8
     # refuses `node =` there as ambiguous).
-    return(ape::root(phylo_obj, outgroup = outgroup, resolve.root = TRUE))
+    return(tryCatch(
+      ape::root(phylo_obj, outgroup = outgroup, resolve.root = TRUE),
+      error = function(e) {
+        if (!grepl("monophyletic", conditionMessage(e))) stop(e)
+        rlang::abort(paste0(
+          "Outgroup tips (", paste(outgroup, collapse = ", "), ") do not form ",
+          "a clade in this tree, so there is no single branch to root on. ",
+          "Choose tips that group together, or a single tip."
+        ))
+      }
+    ))
   }
 
   ape::root(phylo_obj, node = node, resolve.root = TRUE)

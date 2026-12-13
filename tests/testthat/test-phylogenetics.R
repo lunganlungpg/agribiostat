@@ -550,8 +550,22 @@ test_that("reroot_tree() accepts multiple outgroup tips (MRCA)", {
   seqs <- read_fasta(make_dna_fasta(4, 30))
   aln  <- align_sequences(seqs)
   tree <- build_tree_nj(aln)
-  re   <- reroot_tree(tree, outgroup = c("Seq1", "Seq2"))
+  # The tree's shape depends on the aligner, so pick a pair that is a clade
+  # in *this* tree (every unrooted binary tree on 4+ tips has a cherry).
+  phy   <- agristat:::.extract_phylo(tree)
+  parts <- ape::prop.part(phy)
+  labs  <- attr(parts, "labels")
+  pairs <- Filter(function(p) length(p) == 2L, lapply(parts, function(p) labs[p]))
+  skip_if(length(pairs) == 0L, "no two-tip clade in this tree")
+  re <- reroot_tree(tree, outgroup = pairs[[1]])
   expect_s3_class(re, "phylo")
+  expect_true(ape::is.monophyletic(re, pairs[[1]]))
+})
+
+test_that("reroot_tree() explains a non-clade outgroup", {
+  skip_if_not_installed("ape")
+  phy <- ape::read.tree(text = "((A,B),(C,D),E);")
+  expect_error(reroot_tree(phy, outgroup = c("A", "C")), "do not form a clade")
 })
 
 # ---------------------------------------------------------------------------

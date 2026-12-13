@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `align_sequences()` labelled msa's rows by input position, but msa reorders
+  sequences, so names could land on the wrong sequence. It now keeps input
+  order and takes labels from msa's output; if msa itself errors, it warns
+  and falls back instead of stopping.
+- `reroot_tree()` gives a clear message when outgroup tips do not form a clade.
 - `reroot_tree()` with several outgroup tips failed on ape >= 5.8 ("ambiguous
   resolution of the root node"); tip labels are now passed to ape directly.
 - `build_tree_ml()` no longer crashes when phangorn's NNI search rejects the
