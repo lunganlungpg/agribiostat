@@ -49,10 +49,10 @@ aln  <- align_sequences(seqs)
 tree <- build_tree_nj(aln)
 plot_tree_unrooted(tree)
 #> "daylight" method was used as default layout for unrooted tree.
-#> Average angle change [1] 0.967072494170602
-#> Average angle change [2] 0.217020421799174
-#> Average angle change [3] 0.0609839285513155
-#> Average angle change [4] 0.0523599665515299
-#> Average angle change [5] 0.042883521639854
+#> Average angle change [1] 0.147362367977052
+#> Average angle change [2] 0.085393579615664
+#> Average angle change [3] 0.0631829459829092
+#> Average angle change [4] 0.0513029013712279
+#> Average angle change [5] 0.0416171988318524
 
 ```

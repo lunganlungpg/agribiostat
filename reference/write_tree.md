@@ -50,5 +50,5 @@ tree <- build_tree_nj(aln)
 tmp_nwk <- tempfile(fileext = ".nwk")
 write_tree(tree, file = tmp_nwk, format = "newick")
 cat(readLines(tmp_nwk), sep = "\n")
-#> (Seq4:0.05366281637,Seq2:0.05366281637,(Seq1:0.1114693213,Seq3:-0.00414368857):0.00222552582);
+#> (Seq4:0.05366281637,Seq3:0.05366281637,(Seq1:-0.00414368857,Seq2:0.1114693213):0.00222552582);
 ```

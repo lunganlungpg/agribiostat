@@ -127,12 +127,12 @@ outgroup</li>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">seqs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_fasta.html">read_fasta</a></span><span class="op">(</span><span class="va">tmp_fasta</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">seqs</span><span class="op">)</span></span>
-<span><span class="co">#&gt; FASTA Sequences (file281b75da4957.fasta)</span></span>
+<span><span class="co">#&gt; FASTA Sequences (file284b65d17f3e.fasta)</span></span>
 <span><span class="co">#&gt;   5 sequence(s)  |  type: nucleotide</span></span>
 <span><span class="co">#&gt;   Lengths: 40, 40, 40, 40, 40</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">seqs</span><span class="op">)</span></span>
 <span><span class="co">#&gt; FASTA Sequences Summary</span></span>
-<span><span class="co">#&gt;   File   : /tmp/RtmpDXdSKg/file281b75da4957.fasta</span></span>
+<span><span class="co">#&gt;   File   : /tmp/Rtmp2BTKkW/file284b65d17f3e.fasta</span></span>
 <span><span class="co">#&gt;   Type   : nucleotide</span></span>
 <span><span class="co">#&gt;   Seqs   : 5</span></span>
 <span><span class="co">#&gt;   Length : 40 - 40 (mean 40.0)</span></span>
@@ -179,9 +179,9 @@ sequences</li>
 <code class="sourceCode R"><span><span class="co"># Inspect first few positions of the alignment matrix</span></span>
 <span><span class="va">aln</span><span class="op">$</span><span class="va">alignment_matrix</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                   [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10]</span></span>
-<span><span class="co">#&gt; AtCOI_Arabidopsis "A"  "T"  "G"  "C"  "T"  "T"  "G"  "C"  "A"  "T"  </span></span>
-<span><span class="co">#&gt; OsCOI_Oryza       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "T"  "T"  </span></span>
-<span><span class="co">#&gt; ZmCOI_Maize       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  </span></span>
+<span><span class="co">#&gt; AtCOI_Arabidopsis "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  </span></span>
+<span><span class="co">#&gt; OsCOI_Oryza       "A"  "T"  "G"  "C"  "T"  "T"  "G"  "C"  "A"  "T"  </span></span>
+<span><span class="co">#&gt; ZmCOI_Maize       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "T"  "T"  </span></span>
 <span><span class="co">#&gt; SbCOI_Sorghum     "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  </span></span>
 <span><span class="co">#&gt; HvCOI_Barley      "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"</span></span></code></pre></div>
 <hr>
@@ -200,16 +200,16 @@ sequences</li>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">nj_tree</span><span class="op">$</span><span class="va">distance_matrix</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   AtCOI_Arabidopsis OsCOI_Oryza ZmCOI_Maize SbCOI_Sorghum</span></span>
-<span><span class="co">#&gt; AtCOI_Arabidopsis            0.0000      0.1367      0.1073        0.1073</span></span>
-<span><span class="co">#&gt; OsCOI_Oryza                  0.1367      0.0000      0.1367        0.0790</span></span>
-<span><span class="co">#&gt; ZmCOI_Maize                  0.1073      0.1367      0.0000        0.0517</span></span>
-<span><span class="co">#&gt; SbCOI_Sorghum                0.1073      0.0790      0.0517        0.0000</span></span>
-<span><span class="co">#&gt; HvCOI_Barley                 0.1073      0.0790      0.1073        0.0517</span></span>
+<span><span class="co">#&gt; AtCOI_Arabidopsis            0.0000      0.1073      0.0790        0.0517</span></span>
+<span><span class="co">#&gt; OsCOI_Oryza                  0.1073      0.0000      0.1367        0.1073</span></span>
+<span><span class="co">#&gt; ZmCOI_Maize                  0.0790      0.1367      0.0000        0.0790</span></span>
+<span><span class="co">#&gt; SbCOI_Sorghum                0.0517      0.1073      0.0790        0.0000</span></span>
+<span><span class="co">#&gt; HvCOI_Barley                 0.0517      0.1073      0.1367        0.1073</span></span>
 <span><span class="co">#&gt;                   HvCOI_Barley</span></span>
-<span><span class="co">#&gt; AtCOI_Arabidopsis       0.1073</span></span>
-<span><span class="co">#&gt; OsCOI_Oryza             0.0790</span></span>
-<span><span class="co">#&gt; ZmCOI_Maize             0.1073</span></span>
-<span><span class="co">#&gt; SbCOI_Sorghum           0.0517</span></span>
+<span><span class="co">#&gt; AtCOI_Arabidopsis       0.0517</span></span>
+<span><span class="co">#&gt; OsCOI_Oryza             0.1073</span></span>
+<span><span class="co">#&gt; ZmCOI_Maize             0.1367</span></span>
+<span><span class="co">#&gt; SbCOI_Sorghum           0.1073</span></span>
 <span><span class="co">#&gt; HvCOI_Barley            0.0000</span></span></code></pre></div>
 <hr>
 </div>
@@ -242,21 +242,21 @@ sequences</li>
 <span><span class="co">#&gt;   Method : nj</span></span>
 <span><span class="co">#&gt;   Reps   : 100</span></span>
 <span><span class="co">#&gt;   Tips   : 5</span></span>
-<span><span class="co">#&gt;   Support: 45.0% - 100.0% (mean 72.0%)</span></span>
+<span><span class="co">#&gt;   Support: 44.0% - 100.0% (mean 72.3%)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">bs</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Bootstrap Resampling Result</span></span>
 <span><span class="co">#&gt;   Tree method   : nj</span></span>
 <span><span class="co">#&gt;   Replicates    : 100</span></span>
 <span><span class="co">#&gt;   Tips          : 5</span></span>
-<span><span class="co">#&gt;   Support range : 45.0% - 100.0%</span></span>
-<span><span class="co">#&gt;   Mean support  : 72.0%</span></span>
+<span><span class="co">#&gt;   Support range : 44.0% - 100.0%</span></span>
+<span><span class="co">#&gt;   Mean support  : 72.3%</span></span>
 <span><span class="co">#&gt;   Nodes &gt;= 70%  : 2 / 3</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bs</span><span class="op">$</span><span class="va">support_values</span></span>
 <span><span class="co">#&gt;   node support_pct</span></span>
 <span><span class="co">#&gt; 1    6         100</span></span>
-<span><span class="co">#&gt; 2    7          71</span></span>
-<span><span class="co">#&gt; 3    8          45</span></span></code></pre></div>
+<span><span class="co">#&gt; 2    7          73</span></span>
+<span><span class="co">#&gt; 3    8          44</span></span></code></pre></div>
 <p>Interpreting bootstrap values:</p>
 <table class="table">
 <thead><tr class="header">
@@ -320,14 +320,14 @@ sequences</li>
 <code class="sourceCode R"><span><span class="va">nwk_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".nwk"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/write_tree.html">write_tree</a></span><span class="op">(</span><span class="va">bs</span>, file <span class="op">=</span> <span class="va">nwk_file</span>, format <span class="op">=</span> <span class="st">"newick"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">nwk_file</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; (HvCOI_Barley:0.02533737637,OsCOI_Oryza:0.05368301037,((AtCOI_Arabidopsis:0.06292631288,ZmCOI_Maize:0.04439931985)45:0.01443019521,SbCOI_Sorghum:0.01144213159)71:0.01443019521)100;</span></span></code></pre></div>
+<span><span class="co">#&gt; (SbCOI_Sorghum:0.02533737637,ZmCOI_Maize:0.05368301037,((OsCOI_Oryza:0.06292631288,HvCOI_Barley:0.04439931985)44:0.01443019521,AtCOI_Arabidopsis:0.01144213159)73:0.01443019521)100;</span></span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nex_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".nex"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/write_tree.html">write_tree</a></span><span class="op">(</span><span class="va">bs</span>, file <span class="op">=</span> <span class="va">nex_file</span>, format <span class="op">=</span> <span class="st">"nexus"</span><span class="op">)</span></span>
 <span><span class="co"># Show first 10 lines of the NEXUS file</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">nex_file</span>, warn <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; #NEXUS</span></span>
-<span><span class="co">#&gt; [R-package APE, Sun Dec 13 13:24:18 2026]</span></span>
+<span><span class="co">#&gt; [R-package APE, Sun Dec 13 14:08:59 2026]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; BEGIN TAXA;</span></span>
 <span><span class="co">#&gt;  DIMENSIONS NTAX = 5;</span></span>
@@ -372,16 +372,16 @@ sequences</li>
 <span>                               method   <span class="op">=</span> <span class="st">"JC69"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">dm</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   AtCOI_Arabidopsis OsCOI_Oryza ZmCOI_Maize SbCOI_Sorghum</span></span>
-<span><span class="co">#&gt; AtCOI_Arabidopsis            0.0000      0.1367      0.1073        0.1073</span></span>
-<span><span class="co">#&gt; OsCOI_Oryza                  0.1367      0.0000      0.1367        0.0790</span></span>
-<span><span class="co">#&gt; ZmCOI_Maize                  0.1073      0.1367      0.0000        0.0517</span></span>
-<span><span class="co">#&gt; SbCOI_Sorghum                0.1073      0.0790      0.0517        0.0000</span></span>
-<span><span class="co">#&gt; HvCOI_Barley                 0.1073      0.0790      0.1073        0.0517</span></span>
+<span><span class="co">#&gt; AtCOI_Arabidopsis            0.0000      0.1073      0.0790        0.0517</span></span>
+<span><span class="co">#&gt; OsCOI_Oryza                  0.1073      0.0000      0.1367        0.1073</span></span>
+<span><span class="co">#&gt; ZmCOI_Maize                  0.0790      0.1367      0.0000        0.0790</span></span>
+<span><span class="co">#&gt; SbCOI_Sorghum                0.0517      0.1073      0.0790        0.0000</span></span>
+<span><span class="co">#&gt; HvCOI_Barley                 0.0517      0.1073      0.1367        0.1073</span></span>
 <span><span class="co">#&gt;                   HvCOI_Barley</span></span>
-<span><span class="co">#&gt; AtCOI_Arabidopsis       0.1073</span></span>
-<span><span class="co">#&gt; OsCOI_Oryza             0.0790</span></span>
-<span><span class="co">#&gt; ZmCOI_Maize             0.1073</span></span>
-<span><span class="co">#&gt; SbCOI_Sorghum           0.0517</span></span>
+<span><span class="co">#&gt; AtCOI_Arabidopsis       0.0517</span></span>
+<span><span class="co">#&gt; OsCOI_Oryza             0.1073</span></span>
+<span><span class="co">#&gt; ZmCOI_Maize             0.1367</span></span>
+<span><span class="co">#&gt; SbCOI_Sorghum           0.1073</span></span>
 <span><span class="co">#&gt; HvCOI_Barley            0.0000</span></span></code></pre></div>
 <hr>
 </div>

@@ -54,12 +54,12 @@ writeLines(dna_lines, tmp_fasta)
 
 seqs <- read_fasta(tmp_fasta)
 print(seqs)
-#> FASTA Sequences (file281b75da4957.fasta)
+#> FASTA Sequences (file284b65d17f3e.fasta)
 #>   5 sequence(s)  |  type: nucleotide
 #>   Lengths: 40, 40, 40, 40, 40
 summary(seqs)
 #> FASTA Sequences Summary
-#>   File   : /tmp/RtmpDXdSKg/file281b75da4957.fasta
+#>   File   : /tmp/Rtmp2BTKkW/file284b65d17f3e.fasta
 #>   Type   : nucleotide
 #>   Seqs   : 5
 #>   Length : 40 - 40 (mean 40.0)
@@ -105,9 +105,9 @@ print(aln)
 # Inspect first few positions of the alignment matrix
 aln$alignment_matrix[, 1:10]
 #>                   [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10]
-#> AtCOI_Arabidopsis "A"  "T"  "G"  "C"  "T"  "T"  "G"  "C"  "A"  "T"  
-#> OsCOI_Oryza       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "T"  "T"  
-#> ZmCOI_Maize       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  
+#> AtCOI_Arabidopsis "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  
+#> OsCOI_Oryza       "A"  "T"  "G"  "C"  "T"  "T"  "G"  "C"  "A"  "T"  
+#> ZmCOI_Maize       "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "T"  "T"  
 #> SbCOI_Sorghum     "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"  
 #> HvCOI_Barley      "A"  "T"  "G"  "C"  "A"  "T"  "G"  "C"  "A"  "T"
 ```
@@ -132,16 +132,16 @@ Inspect the pairwise distance matrix:
 
 round(nj_tree$distance_matrix, 4)
 #>                   AtCOI_Arabidopsis OsCOI_Oryza ZmCOI_Maize SbCOI_Sorghum
-#> AtCOI_Arabidopsis            0.0000      0.1367      0.1073        0.1073
-#> OsCOI_Oryza                  0.1367      0.0000      0.1367        0.0790
-#> ZmCOI_Maize                  0.1073      0.1367      0.0000        0.0517
-#> SbCOI_Sorghum                0.1073      0.0790      0.0517        0.0000
-#> HvCOI_Barley                 0.1073      0.0790      0.1073        0.0517
+#> AtCOI_Arabidopsis            0.0000      0.1073      0.0790        0.0517
+#> OsCOI_Oryza                  0.1073      0.0000      0.1367        0.1073
+#> ZmCOI_Maize                  0.0790      0.1367      0.0000        0.0790
+#> SbCOI_Sorghum                0.0517      0.1073      0.0790        0.0000
+#> HvCOI_Barley                 0.0517      0.1073      0.1367        0.1073
 #>                   HvCOI_Barley
-#> AtCOI_Arabidopsis       0.1073
-#> OsCOI_Oryza             0.0790
-#> ZmCOI_Maize             0.1073
-#> SbCOI_Sorghum           0.0517
+#> AtCOI_Arabidopsis       0.0517
+#> OsCOI_Oryza             0.1073
+#> ZmCOI_Maize             0.1367
+#> SbCOI_Sorghum           0.1073
 #> HvCOI_Barley            0.0000
 ```
 
@@ -178,14 +178,14 @@ print(bs)
 #>   Method : nj
 #>   Reps   : 100
 #>   Tips   : 5
-#>   Support: 45.0% - 100.0% (mean 72.0%)
+#>   Support: 44.0% - 100.0% (mean 72.3%)
 summary(bs)
 #> Bootstrap Resampling Result
 #>   Tree method   : nj
 #>   Replicates    : 100
 #>   Tips          : 5
-#>   Support range : 45.0% - 100.0%
-#>   Mean support  : 72.0%
+#>   Support range : 44.0% - 100.0%
+#>   Mean support  : 72.3%
 #>   Nodes >= 70%  : 2 / 3
 ```
 
@@ -194,8 +194,8 @@ summary(bs)
 bs$support_values
 #>   node support_pct
 #> 1    6         100
-#> 2    7          71
-#> 3    8          45
+#> 2    7          73
+#> 3    8          44
 ```
 
 Interpreting bootstrap values:
@@ -254,7 +254,7 @@ rerooted$tip.label
 nwk_file <- tempfile(fileext = ".nwk")
 write_tree(bs, file = nwk_file, format = "newick")
 cat(readLines(nwk_file), sep = "\n")
-#> (HvCOI_Barley:0.02533737637,OsCOI_Oryza:0.05368301037,((AtCOI_Arabidopsis:0.06292631288,ZmCOI_Maize:0.04439931985)45:0.01443019521,SbCOI_Sorghum:0.01144213159)71:0.01443019521)100;
+#> (SbCOI_Sorghum:0.02533737637,ZmCOI_Maize:0.05368301037,((OsCOI_Oryza:0.06292631288,HvCOI_Barley:0.04439931985)44:0.01443019521,AtCOI_Arabidopsis:0.01144213159)73:0.01443019521)100;
 ```
 
 ``` r
@@ -264,7 +264,7 @@ write_tree(bs, file = nex_file, format = "nexus")
 # Show first 10 lines of the NEXUS file
 cat(head(readLines(nex_file, warn = FALSE), 10), sep = "\n")
 #> #NEXUS
-#> [R-package APE, Sun Dec 13 13:24:18 2026]
+#> [R-package APE, Sun Dec 13 14:08:59 2026]
 #> 
 #> BEGIN TAXA;
 #>  DIMENSIONS NTAX = 5;
@@ -313,16 +313,16 @@ dm <- compute_distance_matrix(aln$alignment_matrix,
                                method   = "JC69")
 round(dm, 4)
 #>                   AtCOI_Arabidopsis OsCOI_Oryza ZmCOI_Maize SbCOI_Sorghum
-#> AtCOI_Arabidopsis            0.0000      0.1367      0.1073        0.1073
-#> OsCOI_Oryza                  0.1367      0.0000      0.1367        0.0790
-#> ZmCOI_Maize                  0.1073      0.1367      0.0000        0.0517
-#> SbCOI_Sorghum                0.1073      0.0790      0.0517        0.0000
-#> HvCOI_Barley                 0.1073      0.0790      0.1073        0.0517
+#> AtCOI_Arabidopsis            0.0000      0.1073      0.0790        0.0517
+#> OsCOI_Oryza                  0.1073      0.0000      0.1367        0.1073
+#> ZmCOI_Maize                  0.0790      0.1367      0.0000        0.0790
+#> SbCOI_Sorghum                0.0517      0.1073      0.0790        0.0000
+#> HvCOI_Barley                 0.0517      0.1073      0.1367        0.1073
 #>                   HvCOI_Barley
-#> AtCOI_Arabidopsis       0.1073
-#> OsCOI_Oryza             0.0790
-#> ZmCOI_Maize             0.1073
-#> SbCOI_Sorghum           0.0517
+#> AtCOI_Arabidopsis       0.0517
+#> OsCOI_Oryza             0.1073
+#> ZmCOI_Maize             0.1367
+#> SbCOI_Sorghum           0.1073
 #> HvCOI_Barley            0.0000
 ```
 

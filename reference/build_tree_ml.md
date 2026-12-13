@@ -85,5 +85,5 @@ print(tree)
 #> ML Phylogenetic Tree
 #>   Model  : GTR
 #>   Tips   : 4
-#>   logLik : -52.6896
+#>   logLik : -52.6743
 ```
