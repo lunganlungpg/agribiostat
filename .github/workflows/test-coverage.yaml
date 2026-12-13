@@ -48,7 +48,8 @@ jobs:
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v4
         with:
-          fail_ci_if_error: ${{ github.event_name != 'pull_request' && true || false }}
+          # Upload is best-effort: tests already ran above; a missing token or Codecov outage should not fail CI.
+          fail_ci_if_error: false
           file: ./coverage.xml
           plugin: noop
           disable_search: true
