@@ -118,6 +118,32 @@ test_that("design_augmented: all test genotypes are included", {
   expect_true(all(tests %in% included_tests))
 })
 
+test_that("design_augmented: checks take every position of a block", {
+  tests <- paste0("T", 1:12)
+  first <- vapply(1:400, function(i) {
+    d <- design_augmented(tests, c("C1", "C2"), 3L, seed = i)
+    c(d$type[d$block == 1][1] == "check", d$type[d$block == 1][6] == "check")
+  }, logical(2))
+  # 2 checks among 6 plots: a third of the time at each position
+  expect_true(all(abs(rowMeans(first) - 1 / 3) < 0.08))
+})
+
+test_that("design_augmented: test lines are spread evenly over the blocks", {
+  for (n in c(1L, 5L, 9L, 10L, 13L)) {
+    d <- design_augmented(paste0("T", seq_len(n)), "C1", 4L, seed = n)
+    per_block <- table(factor(d$block[d$type == "test"], 1:4))
+    expect_lte(diff(range(per_block)), 1)
+    expect_equal(sum(per_block), n)
+    expect_equal(d$plot_id, seq_len(nrow(d)))
+    expect_false(is.unsorted(d$block))
+  }
+})
+
+test_that("design_augmented: a genotype is a test line or a check, not both", {
+  expect_error(design_augmented(c("A", "B"), c("B", "C"), 2L), "only once")
+  expect_error(design_augmented(c("A", "A"), "C", 2L), "only once")
+})
+
 test_that("design_augmented: error on empty test_genotypes", {
   expect_error(design_augmented(character(0), c("C1"), 2L))
 })

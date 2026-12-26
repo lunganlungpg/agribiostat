@@ -44,6 +44,9 @@ In an augmented design:
 \code{replicates_checks} = number of blocks).
 \item Each \strong{test} genotype appears in exactly one block (unreplicated).
 }
+
+Checks and test lines are placed in one random order within each block, and the
+test lines are spread over the blocks as evenly as their number allows.
 }
 \examples{
 tests  <- paste0("T", 1:12)
