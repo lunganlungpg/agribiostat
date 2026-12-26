@@ -179,6 +179,14 @@ result_sp <- analyze_design(d_sp, response = "yield", data = df_sp)
 summary(result_sp)
 ```
 
+The classical table has one error line for each plot size. The whole-plot factor
+is tested against the variation between whole plots, the sub-plot factor and the
+interaction against the variation within them:
+
+```{r split-plot-table}
+anova_table(result_sp)
+```
+
 ---
 
 ## 5. Latin Square Design
@@ -261,9 +269,9 @@ names(d_ssp$error_structure)
 | `design_crd()` | CRD | `aov(y ~ treatment)` |
 | `design_rcbd()` | RCBD | `aov(y ~ treatment + block)` |
 | `design_factorial()` | Factorial | `aov(y ~ A * B * ...)` |
-| `design_split_plot()` | Split-plot | `lmer(y ~ A * B + (1|wp))` |
-| `design_split_split_plot()` | Split-split-plot | `lmer(...)` |
-| `design_strip_plot()` | Strip-plot | `aov(y ~ block + A + B + A:B)` |
+| `design_split_plot()` | Split-plot | `lmer(y ~ block + A * B + (1|wp))` |
+| `design_split_split_plot()` | Split-split-plot | `lmer(y ~ block + A * B * C + (1|wp) + (1|wp:B))` |
+| `design_strip_plot()` | Strip-plot | `lmer(y ~ block + A * B + (1|block:A) + (1|block:B))` |
 | `design_latin_square()` | Latin Square | `aov(y ~ row + column + treatment)` |
 
 All designs use `analyze_design()` as a unified dispatcher, and their layouts

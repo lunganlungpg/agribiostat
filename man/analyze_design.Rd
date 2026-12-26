@@ -18,7 +18,7 @@ columns (must include \code{plot_id} to join with \code{design$layout}).}
 }
 \value{
 An S3 object of class \code{c("agristat_aov", "aov")} or
-\code{c("agristat_aov", "lmerMod")} (for split-plot designs), depending on
+\code{c("agristat_aov", "lmerMod")} (for split and strip plots), depending on
 the design type.  The object carries a \code{design} attribute with the
 original \code{field_design}.
 }
@@ -33,9 +33,15 @@ Square, split-plot, split-split-plot, and strip-plot analyses.
    CRD \tab \code{response ~ treatment} \tab \code{stats::aov()} \cr
    RCBD \tab \code{response ~ treatment + block} \tab \code{stats::aov()} \cr
    Factorial \tab \code{response ~ A * B * ...} \tab \code{stats::aov()} \cr
-   Split-plot \tab mixed model \tab \code{lme4::lmer()} \cr
+   Split-plot \tab `response ~ block + A * B + (1 \tab whole plot)` \cr
+   Split-split-plot \tab `response ~ block + A * B * C + (1 \tab whole plot) + (1 \cr
+   Strip-plot \tab `response ~ block + A * B + (1 \tab block:A) + (1 \cr
    Latin Square \tab \code{response ~ row + column + treatment} \tab \code{stats::aov()} \cr
 }
+
+
+\code{lmer()} reports F values without p-values. The classical table with one error
+term for each plot size, and p-values, comes from \code{\link[=anova_table]{anova_table()}}.
 }
 \examples{
 set.seed(1L)
@@ -48,5 +54,5 @@ summary(result)
 }
 \seealso{
 \code{\link[=design_crd]{design_crd()}}, \code{\link[=design_rcbd]{design_rcbd()}}, \code{\link[=design_factorial]{design_factorial()}},
-\code{\link[=plot_anova_diagnostics]{plot_anova_diagnostics()}}
+\code{\link[=anova_table]{anova_table()}}, \code{\link[=plot_anova_diagnostics]{plot_anova_diagnostics()}}
 }

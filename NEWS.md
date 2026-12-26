@@ -20,7 +20,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tukey letters ignored treatments with a hyphen in their name**, such as
   "IR-64": all of them got the letter "a", however different they were.
 
-Please run these analyses again if you used the letters or the means vector.
+- **Strip plots were analysed with one error term.** `analyze_design()` tested
+  the row and the column factor against the error of single plots. With real
+  differences between strips, a factor without any effect came out significant in
+  about 20 % of trials instead of 5 %. Each factor now has its own error.
+- **Split-split plots had no error term for the sub-plots**, and split and
+  split-split plots left out the blocks. Both are now in the model.
+- **Error degrees of freedom of split, split-split and strip plots** were those
+  of a trial without blocks taken out, for example 5 instead of 4 for five
+  blocks and two whole-plot levels (`compute_error_terms()`,
+  `get_error_structure()`). They now match the ANOVA table.
+
+### Added
+
+- `anova_table()`: the classical ANOVA table with one error line for each plot
+  size, with p-values, also for split, split-split and strip plots.
+  `export_results_table()` uses it, so these designs can now be exported.
+
+Please run these analyses again if you used the letters, the means vector, or
+strip and split-split plots.
 
 ## agristat 1.0.1
 

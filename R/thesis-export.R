@@ -359,23 +359,14 @@ export_results_table <- function(results_obj,
   }
 
   if (inherits(obj, "agristat_aov")) {
-    sm <- tryCatch(summary(obj$model)[[1L]], error = function(e) NULL)
-    if (is.null(sm)) {
+    df_out <- tryCatch(anova_table(obj), error = function(e) NULL)
+    if (is.null(df_out)) {
       rlang::warn("Could not extract ANOVA table from `agristat_aov` object.")
       return(data.frame(Note = "ANOVA table unavailable"))
     }
-    p_vals <- sm[["Pr(>F)"]]
-    f_vals <- sm[["F value"]]
-    df_out <- data.frame(
-      Source  = rownames(sm),
-      Df      = sm[["Df"]],
-      SS      = fmt_num(sm[["Sum Sq"]]),
-      MS      = fmt_num(sm[["Mean Sq"]]),
-      `F value` = fmt_num(f_vals),
-      `p value` = fmt_num(p_vals),
-      check.names = FALSE,
-      stringsAsFactors = FALSE
-    )
+    p_vals <- df_out[["p value"]]
+    num <- c("SS", "MS", "F value", "p value")
+    df_out[num] <- lapply(df_out[num], fmt_num)
     if (isTRUE(stars)) {
       df_out[["Sig."]] <- vapply(p_vals, .p_stars, character(1))
     }
