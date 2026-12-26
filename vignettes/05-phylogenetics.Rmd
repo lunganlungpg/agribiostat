@@ -74,7 +74,8 @@ seqs$stats
 ## Step 2: Multiple sequence alignment
 
 ```{r align}
-# Falls back to gap-padding when msa package is unavailable
+# Needs the package msa. Without it, sequences of different length are only
+# filled up with gaps, with a warning, and must not be used for a tree.
 aln <- align_sequences(seqs, method = "clustal")
 print(aln)
 ```

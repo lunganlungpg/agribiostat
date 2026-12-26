@@ -690,3 +690,59 @@ test_that("Full pipeline: FASTA -> align -> ML -> reroot", {
   expect_s3_class(re,   "phylo")
   expect_equal(length(re$tip.label), 4L)
 })
+
+# ============================================================================
+# Sequences as they come from the lab: RNA, unknown bases, unequal lengths
+# ============================================================================
+
+.fasta <- function(...) {
+  f <- tempfile(fileext = ".fasta")
+  writeLines(c(...), f)
+  f
+}
+
+test_that("read_fasta() reads RNA as nucleotides", {
+  expect_message(
+    r <- read_fasta(.fasta(">a", "AUGGCUAAGCUUGGA", ">b", "AUGGCGAAGCUAGGN")), "U is read as T")
+  expect_equal(r$type, "nucleotide")
+  expect_equal(unname(r$sequences), c("ATGGCTAAGCTTGGA", "ATGGCGAAGCTAGGN"))
+  # A protein with selenocysteine (U) stays a protein
+  p <- read_fasta(.fasta(">a", "MKLVUEFGHIPQ", ">b", "MKLVCEFGHIPQ"))
+  expect_equal(p$type, "protein")
+  expect_match(p$sequences[[1]], "U")
+})
+
+test_that("a header without a sequence does not become the sequence NA", {
+  f <- .fasta(">a", "ATGGCTAAGCTTGGA", ">empty", ">b", "ATGGCTAAGCTAGGA", ">last")
+  r <- suppressWarnings(read_fasta(f))
+  expect_equal(unname(r$sequences), c("ATGGCTAAGCTTGGA", "", "ATGGCTAAGCTAGGA", ""))
+})
+
+test_that("unknown bases are no differences, as in ape::dist.dna()", {
+  s <- c(a = "ATGGCTAAGCTTGGAATGGCTAAGCTTGGA",
+         b = "ATGGCTAANNNNNNAATGGCTAAGCTTGGA",
+         c = "ATGGCTAAGCTTGGAATGG-TAAGCTTCGA")
+  m   <- do.call(rbind, strsplit(s, ""))
+  ref <- as.matrix(ape::dist.dna(ape::as.DNAbin(tolower(m)), "JC69", pairwise.deletion = TRUE))
+  expect_equal(compute_distance_matrix(m, "nucleotide", "JC69"), ref, tolerance = 1e-12)
+  expect_equal(compute_distance_matrix(m, "nucleotide", "raw")["a", "b"], 0)
+})
+
+test_that("align_sequences() says when nothing was aligned", {
+  skip_if(requireNamespace("msa", quietly = TRUE))
+  shifted <- read_fasta(.fasta(">a", "ATGGCTAAGCTTGGAATGGC", ">b", "GGCTAAGCTTGGAATGGC"))
+  expect_warning(a <- align_sequences(shifted), "NOT aligned")
+  expect_match(a$method, "^none")
+  same <- read_fasta(.fasta(">a", "ATGGCTAAGCTTGGA", ">b", "ATGGCTAAGCTAGGA"))
+  expect_no_warning(b <- align_sequences(same))
+  expect_match(b$method, "as given")
+})
+
+test_that("a group that no replicate shows has a support of 0, not NA", {
+  set.seed(3)
+  s <- replicate(14, paste(sample(c("A", "C", "G", "T"), 30, TRUE), collapse = ""))
+  q <- read_fasta(.fasta(as.vector(rbind(paste0(">s", 1:14), s))))
+  b <- suppressWarnings(bootstrap_tree(align_sequences(q), num_replicates = 8L))
+  expect_false(anyNA(b$support_values$support_pct))
+  expect_true(any(b$support_values$support_pct == 0))
+})

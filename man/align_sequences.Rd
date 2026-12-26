@@ -18,14 +18,15 @@ S3 object of class \code{aligned_sequences}:
 \describe{
 \item{alignment}{Raw alignment from \code{msa::msa()} or character matrix.}
 \item{alignment_matrix}{Character matrix (sequences x positions).}
-\item{method}{Alignment method.}
+\item{method}{Alignment method; begins with \code{"none"} if nothing was aligned.}
 \item{stats}{Data frame: \code{n_seqs}, \code{n_pos}, \code{gap_pct}, \code{coverage}.}
 \item{type}{Sequence type.}
 }
 }
 \description{
 Performs multiple sequence alignment using ClustalOmega or MUSCLE via the
-\strong{msa} package when available, otherwise pads to maximum length.
+\strong{msa} package when available. Without it nothing is aligned: sequences of one
+length are used as they are, shorter ones get gaps at the end, with a warning.
 }
 \examples{
 fasta_lines <- c(
