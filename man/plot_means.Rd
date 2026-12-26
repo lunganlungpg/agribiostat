@@ -19,7 +19,8 @@ plot_means(
 )
 }
 \arguments{
-\item{x}{A \code{mean_separation_result} object (from \code{\link[=mean_separation]{mean_separation()}}) or a
+\item{x}{A \code{mean_separation_result} object (from \code{\link[=mean_separation]{mean_separation()}}), a
+\code{dmrt_result} object (from \code{\link[=dmrt]{dmrt()}}), or a
 data frame with at least columns \code{treatment}, \code{mean}, and optionally
 \code{letters}, \code{se}.}
 

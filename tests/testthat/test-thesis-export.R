@@ -475,3 +475,19 @@ test_that("fill_template: returns character string", {
   expect_true(is.character(filled))
   expect_length(filled, 1L)
 })
+
+test_that("export_results_table: every post-hoc result gives its own table", {
+  d <- data.frame(group = rep(c("A", "B", "C"), each = 4), y = c(1:4, 3:6, 7:10) + 0)
+  fit <- aov(y ~ group, data = d)
+  heads <- c(tukey = "comparison", dmrt = "letters", dunnett = "p_value", contrasts = "F_value")
+  results <- list(
+    tukey = tukey_hsd(fit),
+    dmrt = mean_separation(fit, "dmrt"),
+    dunnett = dunnett_test(d$y, d$group, "A"),
+    contrasts = test_contrasts(fit, rbind(c(1, -1, 0)))
+  )
+  for (n in names(results)) {
+    expect_no_warning(out <- export_results_table(results[[n]]))
+    expect_match(out, heads[[n]])
+  }
+})

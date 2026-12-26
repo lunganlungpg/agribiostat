@@ -140,8 +140,8 @@ df <- rcbd$layout
 df$yield <- rnorm(nrow(df), mean = 6.2, sd = 0.75)
 
 # Verify ANOVA assumptions (normality, homoscedasticity)
-assumptions <- check_assumptions(df$yield, group = df$treatment)
-summary(assumptions)
+assumptions <- check_assumptions(df$yield, groups = df$treatment)
+print(assumptions)
 
 # Perform ANOVA with correct error term stratification
 aov_model <- analyze_design(rcbd, response = "yield", data = df)
@@ -155,8 +155,8 @@ summary(aov_model)
 means_vec <- tapply(df$yield, df$treatment, mean)
 duncan_res <- dmrt(
   means = means_vec,
-  mse   = 0.56,
-  df    = 9,
+  mse   = deviance(aov_model$model) / df.residual(aov_model$model),
+  df    = df.residual(aov_model$model),
   n     = 4,
   alpha = 0.05
 )
@@ -165,33 +165,30 @@ duncan_res <- dmrt(
 print(duncan_res)
 
 # Plot publication-ready mean comparison chart with error bars & letters
-plot_means(duncan_res, xlab = "Variety", ylab = "Yield (t/ha)")
+plot_means(duncan_res, x_label = "Variety", y_label = "Yield (t/ha)")
 ```
 
 ### 4. Breeding Analytics: AMMI & Heritability (Module 3)
 
 ```r
 # Multi-environment trial: GxE interaction & AMMI model
-ammi_fit <- fit_ammi(
-  data        = multi_env_data,
-  genotype    = "Genotype",
-  environment = "Environment",
-  rep         = "Rep",
-  yield       = "Yield"
-)
+set.seed(7)
+met <- expand.grid(rep = 1:4, genotype = paste0("G", 1:10), environment = 2021:2023)
+met$yield <- 5 + rnorm(10, 0, 0.6)[met$genotype] +
+  rnorm(30, 0, 0.4)[interaction(met$genotype, met$environment)] + rnorm(120, 0, 0.5)
 
-# Generate publication-grade AMMI1 / AMMI2 biplots
-plot_ammi_biplot(ammi_fit, biplot_type = "AMMI1")
+analyze_gxe(met, response = "yield")$anova_table
+ammi_fit <- fit_ammi(met, response = "yield")
+plot_ammi_biplot(ammi_fit)
 
-# Estimate broad-sense heritability (H²)
-h2 <- calc_heritability(
-  var_g   = 1.84,
-  var_ge  = 0.42,
-  var_e   = 0.35,
-  n_env   = 3,
-  n_rep   = 4
+# Broad-sense heritability (H²) with a confidence interval, from one environment
+one <- subset(met, environment == 2021)
+ms  <- anova(lm(yield ~ genotype + factor(rep), data = one))[["Mean Sq"]]
+h2  <- calc_heritability(
+  data.frame(source = c("genotype", "residual"), variance = c((ms[1] - ms[3]) / 4, ms[3])),
+  n_genotypes = 10, n_rep = 4
 )
-cat("Broad-sense Heritability (H²):", round(h2$H2, 3), "\n")
+print(h2)
 ```
 
 ### 5. Automated Thesis & Report Generation (Module 6)
@@ -204,11 +201,12 @@ cat(methods_doc$text)
 # Export publication-ready tables in LaTeX or Markdown
 export_results_table(aov_model, format = "markdown")
 
-# Compile full report with figures, ANOVA, and post-hoc comparisons
+# Compile a report with the methods text and the tables
 compile_report(
-  title  = "Yield Evaluation Across Agronomic Cultivars",
-  author = "Lung An",
-  output_format = "pdf"
+  methods_text_obj = methods_doc,
+  results_tables   = list(ANOVA = aov_model, Means = duncan_res),
+  output_file      = "report.html",
+  title            = "Yield Evaluation Across Agronomic Cultivars"
 )
 ```
 

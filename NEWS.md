@@ -46,8 +46,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `prepare_qtl_data()` reported the share of the rarest genotype as the minor
   allele frequency.
 
+- `mean_separation()` and `test_contrasts()` always compared the first factor of
+  the model. For `yield ~ block + treatment` that was the block. The new
+  argument `which` chooses the factor, and a message names it otherwise.
+- `mean_separation(method = "dunnett")` left the blocks out of the error. It now
+  uses the error of the fitted model.
+- `dunnett_test()` failed with missing values and with unused factor levels.
+- `test_contrasts()` ignored column names; columns in another order were read
+  as other treatments.
+- `export_results_table()` printed the raw object for Tukey, Dunnett and
+  `mean_separation()` results. It now gives their table.
+- The examples in the README run again; four of six used old argument names.
+
 ### Added
 
+- `tukey_hsd()` compares combinations of factors, for example
+  `which = "nitrogen:variety"`. `plot_means()` accepts results of `dmrt()`.
 - `calc_heritability()` returns the heritability of genotype means, `H2_mean`.
 - `anova_table()`: the classical ANOVA table with one error line for each plot
   size, with p-values, also for split, split-split and strip plots.

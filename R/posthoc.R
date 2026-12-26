@@ -184,8 +184,9 @@ summary.dmrt_result <- function(object, ...) {
 #' @param n Replication count(s). Required when `model` is a numeric vector.
 #'   Either a single integer or a named integer vector.
 #' @param alpha Significance level (default `0.05`).
-#' @param which Character vector naming the factors to compare. Passed to
-#'   [stats::TukeyHSD()] when `model` is an `"aov"` object.
+#' @param which Name of the model term to compare, such as `"variety"` or
+#'   `"nitrogen:variety"`. By default the first factor of the model; a message
+#'   says which one if there are several.
 #'
 #' @return An S3 object of class `tukey_result` containing:
 #'   \describe{
@@ -227,12 +228,12 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
 
   if (inherits(model, "aov") || inherits(model, "aovlist")) {
     # Use stats::TukeyHSD directly
-    args <- list(model, conf.level = 1 - alpha)
-    if (!is.null(which)) args$which <- which
+    which <- .comparison_factor(model, which)
+    args <- list(model, which = which, conf.level = 1 - alpha)
     tukey_out <- do.call(stats::TukeyHSD, args)
 
     # Extract the first (or named) component
-    comp_name <- if (!is.null(which)) which[1] else names(tukey_out)[1]
+    comp_name <- which
     comp_mat <- tukey_out[[comp_name]]
 
     comparisons <- data.frame(
@@ -248,7 +249,10 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
     # Extract treatment means for letter assignment
     mf <- model.frame(model)
     response_col <- mf[[1]]
-    trt_col <- mf[[comp_name]]
+    # "A:B" compares the combinations of two factors
+    trt_col <- if (comp_name %in% names(mf)) mf[[comp_name]] else {
+      interaction(mf[strsplit(comp_name, ":")[[1]]], sep = ":")
+    }
     if (!is.factor(trt_col)) trt_col <- as.factor(trt_col)
     fit_means <- tapply(response_col, trt_col, mean)
 
@@ -354,6 +358,27 @@ summary.tukey_result <- function(object, ...) {
   invisible(object)
 }
 
+# The factor whose levels are compared: `which`, or else the first factor of the
+# model. In y ~ block + treatment that is the block, so say so.
+.comparison_factor <- function(model, which = NULL) {
+  terms_all <- attr(stats::terms(model), "term.labels")
+  if (!is.null(which)) {
+    if (length(which) != 1L || !which %in% terms_all) {
+      stop(sprintf("`which` must be one term of the model: %s.",
+                   paste(terms_all, collapse = ", ")), call. = FALSE)
+    }
+    return(which)
+  }
+  mf <- stats::model.frame(model)
+  main <- Filter(function(v) v %in% names(mf) && !is.numeric(mf[[v]]), terms_all)
+  if (length(main) == 0L) return(terms_all[1L])
+  if (length(main) > 1L) {
+    message(sprintf("Comparing the levels of `%s`. Set `which` to compare %s.", main[1L],
+                    paste0("`", main[-1L], "`", collapse = " or ")))
+  }
+  main[1L]
+}
+
 #' Internal helper: assign Tukey letters from comparison data frame
 #' @noRd
 .tukey_letters <- function(means_vec, means_names, comparisons, alpha) {
@@ -397,6 +422,8 @@ summary.tukey_result <- function(object, ...) {
 #' @param alpha Significance level (default `0.05`).
 #' @param alternative Direction of the test: `"two.sided"` (default),
 #'   `"less"`, or `"greater"`.
+#' @param mse,df Error mean square and its degrees of freedom from a larger
+#'   model, for example with blocks. By default from a one-way ANOVA.
 #'
 #' @return An S3 object of class `dunnett_result` containing:
 #'   \describe{
@@ -432,7 +459,8 @@ summary.tukey_result <- function(object, ...) {
 #'
 #' @export
 dunnett_test <- function(response, group, control, alpha = 0.05,
-                         alternative = c("two.sided", "less", "greater")) {
+                         alternative = c("two.sided", "less", "greater"),
+                         mse = NULL, df = NULL) {
   alternative <- match.arg(alternative)
 
   if (!is.numeric(response)) stop("`response` must be numeric.")
@@ -440,12 +468,17 @@ dunnett_test <- function(response, group, control, alpha = 0.05,
     stop("`response` and `group` must have the same length.")
   }
 
-  group <- as.factor(group)
+  known    <- !is.na(response) & !is.na(group)
+  response <- response[known]
+  group    <- droplevels(as.factor(group[known]))
   if (!control %in% levels(group)) {
     stop(sprintf("Control '%s' not found in `group` levels.", control))
   }
   if (!is.numeric(alpha) || alpha <= 0 || alpha >= 1) {
     stop("`alpha` must be in (0, 1).")
+  }
+  if (is.null(mse) != is.null(df)) {
+    stop("Give both `mse` and `df`, or neither.")
   }
 
   # Re-level so control is first
@@ -457,11 +490,14 @@ dunnett_test <- function(response, group, control, alpha = 0.05,
   grp_means <- tapply(response, group, mean)
   grp_n <- tapply(response, group, length)
 
-  # Pooled MSE via one-way ANOVA
-  fit_aov <- stats::aov(response ~ group)
-  aov_sum <- summary(fit_aov)[[1]]
-  mse <- aov_sum["Residuals", "Mean Sq"]
-  df_res <- aov_sum["Residuals", "Df"]
+  # Pooled MSE via one-way ANOVA, unless the error of a larger model is given
+  if (is.null(mse)) {
+    aov_sum <- summary(stats::aov(response ~ group))[[1]]
+    mse     <- aov_sum["Residuals", "Mean Sq"]
+    df_res  <- aov_sum["Residuals", "Df"]
+  } else {
+    df_res <- df
+  }
 
   ctrl_mean <- grp_means[control]
   ctrl_n <- grp_n[control]
@@ -565,8 +601,11 @@ summary.dunnett_result <- function(object, ...) {
 #' @param contrast_matrix A numeric matrix where each **row** is one contrast.
 #'   Columns must correspond to treatment levels in the same order as
 #'   `levels(treatment_factor)`. Row names are used as contrast labels.
+#'   Columns named after the levels may come in any order.
 #' @param validate Logical; whether to validate orthogonality (default `TRUE`).
 #' @param tol Tolerance for checking contrast conditions (default `1e-8`).
+#' @param which Name of the factor to compare. By default the first factor of
+#'   the model.
 #'
 #' @return An S3 object of class `contrast_result` containing:
 #'   \describe{
@@ -606,7 +645,7 @@ summary.dunnett_result <- function(object, ...) {
 #'
 #' @export
 test_contrasts <- function(model, contrast_matrix, validate = TRUE,
-                           tol = 1e-8) {
+                           tol = 1e-8, which = NULL) {
   if (!inherits(model, "aov")) stop("`model` must be an `aov` object.")
   if (!is.matrix(contrast_matrix)) {
     contrast_matrix <- as.matrix(contrast_matrix)
@@ -614,7 +653,7 @@ test_contrasts <- function(model, contrast_matrix, validate = TRUE,
 
   mf <- model.frame(model)
   response <- mf[[1]]
-  trt_var_name <- attr(terms(model), "term.labels")[1]
+  trt_var_name <- .comparison_factor(model, which)
   trt_var <- mf[[trt_var_name]]
   if (!is.factor(trt_var)) trt_var <- as.factor(trt_var)
   trt_levels <- levels(trt_var)
@@ -625,6 +664,12 @@ test_contrasts <- function(model, contrast_matrix, validate = TRUE,
       "`contrast_matrix` has %d columns but there are %d treatment levels.",
       ncol(contrast_matrix), k
     ))
+  }
+
+  # Columns with the names of the treatments may come in any order
+  if (!is.null(colnames(contrast_matrix)) &&
+      setequal(colnames(contrast_matrix), trt_levels)) {
+    contrast_matrix <- contrast_matrix[, trt_levels, drop = FALSE]
   }
 
   # Validation
@@ -737,6 +782,9 @@ summary.contrast_result <- function(object, ...) {
 #' @param contrast_matrix Numeric matrix of contrast coefficients. Required
 #'   when `method = "contrasts"`.
 #' @param ... Additional arguments passed to the selected test function.
+#' @param which Name of the factor to compare, such as `"treatment"` in
+#'   `yield ~ block + treatment`. By default the first factor of the model; a
+#'   message says which one if there are several.
 #'
 #' @return An S3 object of class `mean_separation_result` containing:
 #'   \describe{
@@ -781,7 +829,7 @@ summary.contrast_result <- function(object, ...) {
 mean_separation <- function(model, method = c("tukey", "dmrt", "dunnett",
                                                "contrasts"),
                             alpha = 0.05, control_group = NULL,
-                            contrast_matrix = NULL, ...) {
+                            contrast_matrix = NULL, ..., which = NULL) {
   method <- match.arg(method)
 
   if (!inherits(model, "aov")) stop("`model` must be an `aov` object.")
@@ -789,7 +837,7 @@ mean_separation <- function(model, method = c("tukey", "dmrt", "dunnett",
   # Extract information from model
   mf <- model.frame(model)
   response <- mf[[1]]
-  trt_var_name <- attr(terms(model), "term.labels")[1]
+  trt_var_name <- .comparison_factor(model, which)
   trt_var <- mf[[trt_var_name]]
   if (!is.factor(trt_var)) trt_var <- as.factor(trt_var)
 
@@ -820,7 +868,7 @@ mean_separation <- function(model, method = c("tukey", "dmrt", "dunnett",
   )
 
   results_obj <- switch(method,
-    tukey = tukey_hsd(model, alpha = alpha, ...),
+    tukey = tukey_hsd(model, alpha = alpha, which = trt_var_name, ...),
     dmrt = {
       dmrt(cell_means, mse = mse, df = df_res, alpha = alpha, n = cell_n, ...)
     },
@@ -828,14 +876,15 @@ mean_separation <- function(model, method = c("tukey", "dmrt", "dunnett",
       if (is.null(control_group)) {
         stop("`control_group` is required for method = 'dunnett'.")
       }
+      # With the error of the fitted model, so that blocks are taken out
       dunnett_test(response, trt_var, control = control_group,
-                   alpha = alpha, ...)
+                   alpha = alpha, mse = mse, df = df_res, ...)
     },
     contrasts = {
       if (is.null(contrast_matrix)) {
         stop("`contrast_matrix` is required for method = 'contrasts'.")
       }
-      test_contrasts(model, contrast_matrix, ...)
+      test_contrasts(model, contrast_matrix, which = trt_var_name, ...)
     }
   )
 
@@ -911,7 +960,8 @@ summary.mean_separation_result <- function(object, ...) {
 #' Creates a publication-ready ggplot2 bar chart (or point chart) of treatment
 #' means with DMRT/Tukey significance letters and error bars.
 #'
-#' @param x A `mean_separation_result` object (from [mean_separation()]) or a
+#' @param x A `mean_separation_result` object (from [mean_separation()]), a
+#'   `dmrt_result` object (from [dmrt()]), or a
 #'   data frame with at least columns `treatment`, `mean`, and optionally
 #'   `letters`, `se`.
 #' @param type Plot type: `"bar"` (default) or `"point"`.
@@ -951,7 +1001,12 @@ plot_means <- function(x, type = c("bar", "point"), y_label = "Mean",
   error_type <- match.arg(error_type)
 
   # Extract data frame
-  if (inherits(x, "mean_separation_result")) {
+  if (inherits(x, "dmrt_result")) {
+    plot_df <- x$means_table
+    if (is.null(title)) title <- "Treatment Means \u2014 DMRT"
+    if (is.null(mse)) mse <- x$mse
+    if (is.null(n_rep)) n_rep <- x$n_harmonic
+  } else if (inherits(x, "mean_separation_result")) {
     plot_df <- x$means_with_letters
     if (is.null(title)) {
       title <- paste("Treatment Means \u2014", toupper(x$method_used))
