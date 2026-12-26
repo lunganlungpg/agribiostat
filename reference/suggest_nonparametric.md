@@ -40,6 +40,6 @@ x <- c(rexp(20), rnorm(20, 10))   # non-normal
 grp <- rep(c("A", "B"), each = 20)
 report <- check_assumptions(x, groups = grp)
 suggest_nonparametric(report)
-#>                                                                                            normality 
-#> "Non-normality detected. Recommended: Mann-Whitney U test (wilcox.test()) for two-group comparison." 
+#>                                                                    parametric 
+#> "All assumptions met at α = 0.05. Proceed with standard parametric analysis." 
 ```

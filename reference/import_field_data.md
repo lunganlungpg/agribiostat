@@ -31,7 +31,7 @@ import_field_data(file, sheet = 1, na_strings = c("NA", "", ".", "N/A"), ...)
 - ...:
 
   Additional arguments forwarded to the underlying reader
-  ([`readr::read_csv()`](https://readr.tidyverse.org/reference/read_delim.html),
+  ([`readr::read_delim()`](https://readr.tidyverse.org/reference/read_delim.html),
   [`readxl::read_excel()`](https://readxl.tidyverse.org/reference/read_excel.html),
   or
   [`sf::st_read()`](https://r-spatial.github.io/sf/reference/st_read.html)).

@@ -95,14 +95,21 @@ print(report)
 #> ----------------------------------------
 #> Significance level: α = 0.05
 #> 
+#> Normality of the deviations from the group means
+#> 
 #> Test Results:
-#>   Shapiro-Wilk         stat = 0.968  p = 0.8854  [PASS]
+#>   Shapiro-Wilk         stat = 0.960  p = 0.7825  [PASS]
 #>   Levene               stat = 0.354  p = 0.7116  [PASS]
 #> 
 #> Recommendation:
 #>   Assumptions appear to be met. Proceed with standard parametric
 #>   analysis.
 ```
+
+The analysis of variance needs normal *errors*, not normal yields. With
+`groups`, the Shapiro-Wilk test therefore uses the deviations from the
+treatment means. For a trial with blocks, give the fitted model instead:
+`check_assumptions(analyze_design(...))`.
 
 ------------------------------------------------------------------------
 
@@ -126,7 +133,7 @@ print(tr_result)
 #> Original SW p-value: 0.0099
 #> Transformed SW p-value: 0.4935
 #> Box-Cox lambda: 0.1966
-#> Formula suggestion: yield ~ (x^0.197 - 1) / 0.197
+#> Formula suggestion: I((yield^0.197 - 1) / 0.197) ~ treatment
 ```
 
 The plot comparing the original and transformed distributions:

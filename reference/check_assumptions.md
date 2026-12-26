@@ -1,10 +1,9 @@
 # Check Statistical Assumptions
 
-Runs a battery of assumption tests on a numeric vector. By default a
-Shapiro-Wilk normality test is performed. When a grouping variable is
-supplied, Levene's test for homogeneity of variance is added. The result
-is an S3 object of class `"assumption_report"` containing test
-statistics, pass/fail flags, and a plain-language recommendation.
+Runs a battery of assumption tests on a numeric vector or on a fitted
+model. By default a Shapiro-Wilk normality test is performed. When a
+grouping variable is supplied, Levene's test for homogeneity of variance
+is added.
 
 ## Usage
 
@@ -16,7 +15,12 @@ check_assumptions(x, groups = NULL, alpha = 0.05)
 
 - x:
 
-  A numeric vector (NAs are silently removed before testing).
+  A numeric vector (NAs are silently removed before testing), or a
+  fitted model: the result of
+  [`analyze_design()`](https://lunganlungpg.github.io/agribiostat/reference/analyze_design.md),
+  [`stats::aov()`](https://rdrr.io/r/stats/aov.html) or
+  [`stats::lm()`](https://rdrr.io/r/stats/lm.html). `groups` is not
+  needed then, except for Levene's test.
 
 - groups:
 
@@ -54,6 +58,20 @@ An S3 object of class `"assumption_report"` with components:
   Integer. Number of distinct groups (or `NA` if no grouping variable
   was supplied).
 
+- `tested`:
+
+  What the Shapiro-Wilk test was applied to.
+
+## Details
+
+The analysis of variance needs normal *errors*, not normal yields: with
+different treatment means the yields themselves have several peaks. With
+`groups` the Shapiro-Wilk test therefore uses the deviations from the
+group means. With blocks, or for any other design, give the fitted model
+instead of the numbers; its residuals are tested then. The result is an
+S3 object of class `"assumption_report"` containing test statistics,
+pass/fail flags, and a plain-language recommendation.
+
 ## See also
 
 [`auto_transform()`](https://lunganlungpg.github.io/agribiostat/reference/auto_transform.md),
@@ -70,6 +88,8 @@ print(report)
 #> ----------------------------------------
 #> Significance level: α = 0.05
 #> 
+#> Normality of the values
+#> 
 #> Test Results:
 #>   Shapiro-Wilk         stat = 0.962  p = 0.3500  [PASS]
 #> 
@@ -85,8 +105,10 @@ summary(report2)
 #> ----------------------------------------
 #> Significance level: α = 0.05
 #> 
+#> Normality of the deviations from the group means
+#> 
 #> Test Results:
-#>   Shapiro-Wilk         stat = 0.962  p = 0.3500  [PASS]
+#>   Shapiro-Wilk         stat = 0.975  p = 0.6834  [PASS]
 #>   Levene               stat = 1.605  p = 0.2195  [PASS]
 #> 
 #> Recommendation:

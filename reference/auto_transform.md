@@ -2,14 +2,15 @@
 
 Tests a set of candidate transformations (log, sqrt, inverse,
 reciprocal, Box-Cox) on a numeric vector and selects the one that yields
-the highest Shapiro-Wilk p-value. Returns an S3 object with the best
-transformation name, before/after p-values, a formula suggestion, and a
-ggplot2 comparison.
+the highest Shapiro-Wilk p-value. Data that pass the test as they are
+stay as they are. Returns an S3 object with the best transformation
+name, before/after p-values, a formula suggestion, and a ggplot2
+comparison.
 
 ## Usage
 
 ``` r
-auto_transform(x, response_name = "y")
+auto_transform(x, response_name = "y", groups = NULL, alpha = 0.05)
 ```
 
 ## Arguments
@@ -23,13 +24,24 @@ auto_transform(x, response_name = "y")
   Character string used as the variable name in the `formula_suggestion`
   output (default `"y"`).
 
+- groups:
+
+  Optional treatment of each value. The deviations from the group means
+  are then tested, before and after the transformation, because the
+  errors have to be normal and not the yields.
+
+- alpha:
+
+  Numeric significance level (default `0.05`).
+
 ## Value
 
 An S3 object of class `"auto_transform_result"` with components:
 
 - `best_transform`:
 
-  Character. Name of the best transformation.
+  Character. Name of the best transformation, or `"none"` if the data
+  need none.
 
 - `original_p_value`:
 
@@ -45,7 +57,7 @@ An S3 object of class `"auto_transform_result"` with components:
 
 - `formula_suggestion`:
 
-  Character. E.g., `"y ~ log(x)"`.
+  Character. E.g., `"log(y) ~ treatment"`.
 
 - `all_results`:
 
@@ -74,5 +86,5 @@ print(result)
 #> Original SW p-value: < 0.001
 #> Transformed SW p-value: 0.9241
 #> Box-Cox lambda: 0.2822
-#> Formula suggestion: y ~ (x^0.282 - 1) / 0.282
+#> Formula suggestion: I((y^0.282 - 1) / 0.282) ~ treatment
 ```

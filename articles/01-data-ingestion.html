@@ -167,13 +167,20 @@ recommendations</li>
 <span><span class="co">#&gt; ----------------------------------------</span></span>
 <span><span class="co">#&gt; Significance level: α = 0.05</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Normality of the deviations from the group means</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Test Results:</span></span>
-<span><span class="co">#&gt;   Shapiro-Wilk         stat = 0.968  p = 0.8854  [PASS]</span></span>
+<span><span class="co">#&gt;   Shapiro-Wilk         stat = 0.960  p = 0.7825  [PASS]</span></span>
 <span><span class="co">#&gt;   Levene               stat = 0.354  p = 0.7116  [PASS]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Recommendation:</span></span>
 <span><span class="co">#&gt;   Assumptions appear to be met. Proceed with standard parametric</span></span>
 <span><span class="co">#&gt;   analysis.</span></span></code></pre></div>
+<p>The analysis of variance needs normal <em>errors</em>, not normal
+yields. With <code>groups</code>, the Shapiro-Wilk test therefore uses
+the deviations from the treatment means. For a trial with blocks, give
+the fitted model instead:
+<code>check_assumptions(analyze_design(...))</code>.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -195,7 +202,7 @@ transformation:</p>
 <span><span class="co">#&gt; Original SW p-value: 0.0099</span></span>
 <span><span class="co">#&gt; Transformed SW p-value: 0.4935</span></span>
 <span><span class="co">#&gt; Box-Cox lambda: 0.1966</span></span>
-<span><span class="co">#&gt; Formula suggestion: yield ~ (x^0.197 - 1) / 0.197</span></span></code></pre></div>
+<span><span class="co">#&gt; Formula suggestion: I((yield^0.197 - 1) / 0.197) ~ treatment</span></span></code></pre></div>
 <p>The plot comparing the original and transformed distributions:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tr_result</span><span class="op">$</span><span class="va">plot</span></span></code></pre></div>
