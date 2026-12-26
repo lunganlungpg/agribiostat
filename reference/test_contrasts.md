@@ -7,7 +7,13 @@ components.
 ## Usage
 
 ``` r
-test_contrasts(model, contrast_matrix, validate = TRUE, tol = 1e-08)
+test_contrasts(
+  model,
+  contrast_matrix,
+  validate = TRUE,
+  tol = 1e-08,
+  which = NULL
+)
 ```
 
 ## Arguments
@@ -21,6 +27,7 @@ test_contrasts(model, contrast_matrix, validate = TRUE, tol = 1e-08)
   A numeric matrix where each **row** is one contrast. Columns must
   correspond to treatment levels in the same order as
   `levels(treatment_factor)`. Row names are used as contrast labels.
+  Columns named after the levels may come in any order.
 
 - validate:
 
@@ -29,6 +36,11 @@ test_contrasts(model, contrast_matrix, validate = TRUE, tol = 1e-08)
 - tol:
 
   Tolerance for checking contrast conditions (default `1e-8`).
+
+- which:
+
+  Name of the factor to compare. By default the first factor of the
+  model.
 
 ## Value
 

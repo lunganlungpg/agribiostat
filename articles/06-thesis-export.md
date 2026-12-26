@@ -232,7 +232,6 @@ app <- generate_appendix(
   design_obj   = rcbd_design,
   analysis_obj = aov_result
 )
-#> Warning: Unrecognised result object type; returning coerced data frame.
 
 cat("Observations:", app$n_obs, "\n")
 #> Observations: 20
@@ -274,7 +273,7 @@ cat(app$sections$assumption_tests)
 
 ### Normality of Residuals (Shapiro-Wilk)
 
-| Test         | Statistic | p.value | Result                     |
+| Test         | Statistic | p value | Result                     |
 |--------------|-----------|---------|----------------------------|
 | Shapiro-Wilk | 0.9628    | 0.6011  | Normal (fail to reject H0) |
 

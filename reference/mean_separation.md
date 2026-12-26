@@ -13,7 +13,8 @@ mean_separation(
   alpha = 0.05,
   control_group = NULL,
   contrast_matrix = NULL,
-  ...
+  ...,
+  which = NULL
 )
 ```
 
@@ -47,6 +48,12 @@ mean_separation(
 - ...:
 
   Additional arguments passed to the selected test function.
+
+- which:
+
+  Name of the factor to compare, such as `"treatment"` in
+  `yield ~ block + treatment`. By default the first factor of the model;
+  a message says which one if there are several.
 
 ## Value
 

@@ -14,7 +14,9 @@ dunnett_test(
   group,
   control,
   alpha = 0.05,
-  alternative = c("two.sided", "less", "greater")
+  alternative = c("two.sided", "less", "greater"),
+  mse = NULL,
+  df = NULL
 )
 ```
 
@@ -41,6 +43,11 @@ dunnett_test(
 
   Direction of the test: `"two.sided"` (default), `"less"`, or
   `"greater"`.
+
+- mse, df:
+
+  Error mean square and its degrees of freedom from a larger model, for
+  example with blocks. By default from a one-way ANOVA.
 
 ## Value
 

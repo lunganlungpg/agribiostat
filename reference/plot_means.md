@@ -26,7 +26,9 @@ plot_means(
 - x:
 
   A `mean_separation_result` object (from
-  [`mean_separation()`](https://lunganlungpg.github.io/agribiostat/reference/mean_separation.md))
+  [`mean_separation()`](https://lunganlungpg.github.io/agribiostat/reference/mean_separation.md)),
+  a `dmrt_result` object (from
+  [`dmrt()`](https://lunganlungpg.github.io/agribiostat/reference/dmrt.md)),
   or a data frame with at least columns `treatment`, `mean`, and
   optionally `letters`, `se`.
 

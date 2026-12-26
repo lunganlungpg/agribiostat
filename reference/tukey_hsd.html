@@ -86,8 +86,9 @@ Either a single integer or a named integer vector.</p></dd>
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
-<dd><p>Character vector naming the factors to compare. Passed to
-<code><a href="https://rdrr.io/r/stats/TukeyHSD.html" class="external-link">stats::TukeyHSD()</a></code> when <code>model</code> is an <code>"aov"</code> object.</p></dd>
+<dd><p>Name of the model term to compare, such as <code>"variety"</code> or
+<code>"nitrogen:variety"</code>. By default the first factor of the model; a message
+says which one if there are several.</p></dd>
 
 </dl></div>
     <div class="section level2">

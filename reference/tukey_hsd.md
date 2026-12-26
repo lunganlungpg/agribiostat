@@ -39,9 +39,9 @@ tukey_hsd(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05, which = NULL)
 
 - which:
 
-  Character vector naming the factors to compare. Passed to
-  [`stats::TukeyHSD()`](https://rdrr.io/r/stats/TukeyHSD.html) when
-  `model` is an `"aov"` object.
+  Name of the model term to compare, such as `"variety"` or
+  `"nitrogen:variety"`. By default the first factor of the model; a
+  message says which one if there are several.
 
 ## Value
 
