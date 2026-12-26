@@ -81,8 +81,8 @@ read_fasta <- function(file, type = "auto", min_length = 10L) {
 
   end_idx <- c(header_idx[-1L] - 1L, length(lines))
   sequences <- vapply(seq_len(n_seqs), function(i) {
-    body <- lines[(header_idx[i] + 1L):end_idx[i]]
-    body <- body[!grepl("^>", body)]
+    # seq_len(): a header without a sequence has no lines, not "NA"
+    body <- lines[header_idx[i] + seq_len(end_idx[i] - header_idx[i])]
     toupper(paste(body, collapse = ""))
   }, character(1L))
   names(sequences) <- seq_names
@@ -93,6 +93,12 @@ read_fasta <- function(file, type = "auto", min_length = 10L) {
       "Sequences shorter than min_length (", min_length, "): ",
       paste(seq_names[seq_lengths < min_length], collapse = ", ")
     ))
+  }
+
+  # RNA is written with U where DNA has T
+  if (type != "protein" && .is_rna(sequences)) {
+    rlang::inform("RNA sequences found: U is read as T.")
+    sequences[] <- gsub("U", "T", sequences, fixed = TRUE)
   }
 
   detected_type <- .detect_sequence_type(sequences)
@@ -174,7 +180,8 @@ summary.fasta_sequences <- function(object, ...) {
 #' Align Multiple Sequences
 #'
 #' Performs multiple sequence alignment using ClustalOmega or MUSCLE via the
-#' **msa** package when available, otherwise pads to maximum length.
+#' **msa** package when available. Without it nothing is aligned: sequences of one
+#' length are used as they are, shorter ones get gaps at the end, with a warning.
 #'
 #' @param sequences A `dna_sequences` or `protein_sequences` object.
 #' @param method Character. `"clustal"` (default) or `"muscle"`.
@@ -184,7 +191,7 @@ summary.fasta_sequences <- function(object, ...) {
 #'   \describe{
 #'     \item{alignment}{Raw alignment from `msa::msa()` or character matrix.}
 #'     \item{alignment_matrix}{Character matrix (sequences x positions).}
-#'     \item{method}{Alignment method.}
+#'     \item{method}{Alignment method; begins with `"none"` if nothing was aligned.}
 #'     \item{stats}{Data frame: `n_seqs`, `n_pos`, `gap_pct`, `coverage`.}
 #'     \item{type}{Sequence type.}
 #'   }
@@ -239,7 +246,19 @@ align_sequences <- function(sequences, method = "clustal", ...) {
     # Label rows from msa's own output, never by position.
     rownames(aln_mat) <- if (!is.null(names(aln_strs))) names(aln_strs) else names(seqs)
   } else {
+    # Without an aligner. Sequences of one length are taken as aligned already.
     max_len <- max(nchar(seqs))
+    if (all(nchar(seqs) == max_len)) {
+      method <- "none (sequences used as given)"
+    } else {
+      method <- "none (gaps added at the end)"
+      rlang::warn(paste0(
+        "The sequences were NOT aligned: package 'msa' is not available, so gaps ",
+        "were added at the end of the shorter ones. One missing base at the start ",
+        "shifts a whole sequence, and distances and trees become meaningless. ",
+        "Install it with BiocManager::install(\"msa\"), or align the file first."
+      ))
+    }
     padded  <- vapply(seqs, function(s) {
       g <- max_len - nchar(s)
       if (g > 0L) paste0(s, strrep("-", g)) else s
@@ -607,6 +626,7 @@ bootstrap_tree <- function(alignment,
   n_ok      <- length(rep_trees)
 
   support_counts <- ape::prop.clades(orig_tree, rep_trees, rooted = FALSE)
+  support_counts[is.na(support_counts)] <- 0  # a group that no replicate shows
   support_pct    <- round(support_counts / n_ok * 100, 1)
 
   consensus_tree            <- orig_tree
@@ -1015,6 +1035,15 @@ extract_bootstrap_values <- function(bootstrap) {
 # Internal helpers (not exported)
 # ---------------------------------------------------------------------------
 
+#' RNA: only nucleotide codes, with U and without T
+#' @noRd
+.is_rna <- function(sequences) {
+  chars <- unique(strsplit(gsub("[-[:digit:][:space:]]", "",
+                                toupper(paste(sequences, collapse = ""))), "")[[1L]])
+  "U" %in% chars && !"T" %in% chars &&
+    all(chars %in% c("A","C","G","U","N","R","Y","W","S","K","M","B","D","H","V"))
+}
+
 #' @noRd
 .detect_sequence_type <- function(sequences) {
   all_chars <- toupper(paste(sequences, collapse = ""))
@@ -1060,12 +1089,14 @@ extract_bootstrap_values <- function(bootstrap) {
   nm <- rownames(aln_mat)
   dm <- matrix(0, n, n, dimnames = list(nm, nm))
 
+  bases <- c("A", "C", "G", "T")
   if (seq_type == "nucleotide" && method %in% c("JC69", "raw")) {
     for (i in seq_len(n - 1L)) {
       for (j in (i + 1L):n) {
         si   <- aln_mat[i, ]
         sj   <- aln_mat[j, ]
-        keep <- si != "-" & sj != "-"
+        # A gap or an ambiguous base (N, R, Y, ...) says nothing about a difference
+        keep <- si %in% bases & sj %in% bases
         if (!any(keep)) { dm[i, j] <- dm[j, i] <- NA_real_; next }
         p <- mean(si[keep] != sj[keep])
         d <- if (method == "JC69" && p < 0.75) {
@@ -1088,7 +1119,7 @@ extract_bootstrap_values <- function(bootstrap) {
       for (j in (i + 1L):n) {
         si   <- aln_mat[i, ]
         sj   <- aln_mat[j, ]
-        keep <- si != "-" & sj != "-"
+        keep <- !si %in% c("-", "X", "B", "Z", "J") & !sj %in% c("-", "X", "B", "Z", "J")
         p    <- if (!any(keep)) NA_real_ else mean(si[keep] != sj[keep])
         dm[i, j] <- dm[j, i] <- p
       }

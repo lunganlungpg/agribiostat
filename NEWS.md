@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`align_sequences()` did not align anything when the package msa was
+  missing**, said nothing, and called the result "clustal". Sequences without
+  their first two bases then looked unrelated. It now warns and says "none".
+- **Unknown bases (N, R, Y, ...) counted as differences** in the distances of
+  `build_tree_nj()`. Six N in 30 bases gave two equal sequences a distance of
+  0.23. They are left out now, as in `ape::dist.dna()`.
+- **`read_fasta()` took RNA for protein**, and gave a header without a sequence
+  at the end of the file the sequence "NA".
+- `bootstrap_tree()` gave `NA` instead of 0 for groups that no replicate shows.
+
 - **`design_augmented()` planted the checks in the first plots of every block**
   instead of at random places among the test lines. A fertility trend within
   the blocks then went into every comparison of a line with a check. It also
