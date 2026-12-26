@@ -438,3 +438,127 @@ test_that("format_statistic() formats correctly", {
   expect_equal(format_statistic(3.14159, digits = 2L), "3.14")
   expect_equal(format_statistic(NA), "NA")
 })
+
+# ============================================================================
+# Errors are tested for normality, not yields; needed transformations only
+# ============================================================================
+
+test_that("treatment effects do not count as non-normality", {
+  set.seed(1)
+  g <- rep(LETTERS[1:4], each = 6)
+  y <- c(A = 2, B = 5, C = 8, D = 12)[g] + rnorm(24, 0, 0.3)
+  # The yields have four peaks and fail; their errors are normal
+  expect_lt(stats::shapiro.test(unname(y))$p.value, 0.05)
+  r <- check_assumptions(unname(y), g)
+  expect_true(r$test_results$passed_at_alpha[1])
+  expect_equal(r$test_results$p_value[1],
+               stats::shapiro.test(stats::residuals(stats::aov(y ~ g)))$p.value)
+  expect_match(r$tested, "group means")
+})
+
+test_that("skewed errors are found in spite of clear treatment effects", {
+  set.seed(2)
+  g <- rep(LETTERS[1:3], each = 20)
+  y <- c(A = 10, B = 50, C = 90)[g] + rexp(60)
+  expect_false(check_assumptions(unname(y), g)$test_results$passed_at_alpha[1])
+})
+
+test_that("the residuals of a fitted model can be tested", {
+  d   <- npk
+  fit <- stats::aov(yield ~ block + N * P * K, d)
+  r   <- check_assumptions(fit)
+  expect_equal(r$test_results$p_value[1],
+               stats::shapiro.test(unname(stats::residuals(fit)))$p.value)
+  expect_match(r$tested, "model")
+})
+
+test_that("a split-plot analysis is tested on its single-plot errors", {
+  d   <- npk
+  fit <- stats::aov(yield ~ N * K + Error(block / N), d)
+  r   <- check_assumptions(fit)
+  # The same errors come from a model with the whole plots as fixed effects
+  flat <- stats::lm(yield ~ block:N + N * K, d)
+  expect_equal(r$test_results$p_value[1],
+               stats::shapiro.test(unname(stats::residuals(flat)))$p.value)
+  expect_match(r$tested, "single-plot")
+})
+
+test_that("the result of analyze_design() can be tested", {
+  d  <- design_rcbd(LETTERS[1:4], 4, seed = 1)
+  df <- d$layout
+  set.seed(1)
+  df$yield <- 10 + 3 * as.integer(df$block) + rnorm(nrow(df), 0, 0.4)
+  fit <- analyze_design(d, "yield", df)
+  r   <- check_assumptions(fit, groups = df$treatment)
+  expect_equal(r$test_results$p_value[1],
+               stats::shapiro.test(unname(stats::residuals(fit$model)))$p.value)
+  s  <- design_split_plot(c("A", "B"), c("x", "y", "z"), 4, seed = 1)
+  ds <- s$layout
+  ds$yield <- rnorm(nrow(ds), 10)
+  p  <- suppressMessages(analyze_design(s, "yield", ds))
+  expect_s3_class(check_assumptions(p), "assumption_report")
+})
+
+test_that("an unused factor level is not counted as a group", {
+  g <- factor(rep(c("A", "B"), each = 5), levels = c("A", "B", "C"))
+  expect_equal(check_assumptions(c(1:5, 3:7) + 0, g)$n_groups, 2L)
+})
+
+test_that("auto_transform() leaves data alone that need no transformation", {
+  set.seed(1)
+  r <- auto_transform(rnorm(40, 20, 1), "yield")
+  expect_equal(r$best_transform, "none")
+  expect_equal(r$formula_suggestion, "yield ~ treatment")
+  expect_equal(r$transformed_p_value, r$original_p_value)
+})
+
+test_that("auto_transform() puts the transformation on the response", {
+  set.seed(3)
+  g <- rep(LETTERS[1:4], each = 6)
+  y <- exp(c(A = 1, B = 2, C = 3, D = 4)[g] + rnorm(24, 0, 0.4))
+  r <- auto_transform(unname(y), "yield", groups = g)
+  expect_false(r$best_transform == "none")
+  expect_gt(r$transformed_p_value, 0.05)
+  form <- stats::as.formula(r$formula_suggestion)
+  # The formula runs, and its errors pass the test that the raw ones failed
+  fit <- stats::aov(form, data.frame(yield = unname(y), treatment = g))
+  expect_gt(stats::shapiro.test(unname(stats::residuals(fit)))$p.value, 0.05)
+  expect_true("yield" %in% all.vars(form[[2]]))
+})
+
+test_that("the Box-Cox lambda within groups has the smallest scaled error", {
+  set.seed(4)
+  g <- rep(LETTERS[1:4], each = 10)
+  y <- unname(exp(c(A = 1, B = 2, C = 3, D = 4)[g] + rnorm(40, 0, 0.3)))
+  # Box and Cox (1964): residual sum of squares of y^(lambda), scaled with the
+  # geometric mean, so that different powers can be compared
+  gm  <- exp(mean(log(y)))
+  rss <- function(l) {
+    stats::deviance(stats::lm((y^l - 1) / (l * gm^(l - 1)) ~ g))
+  }
+  lam  <- .boxcox_lambda(y, g)
+  grid <- seq(-1, 1, 0.01) + 0.0005
+  expect_lt(abs(lam - grid[which.min(vapply(grid, rss, 1))]), 0.006)
+})
+
+test_that("a ratio given as shares reads as whole numbers", {
+  r <- chi_square_segregation(c(290, 110), c(0.75, 0.25))
+  expect_equal(r$ratio_string, "3:1")
+  expect_equal(r$p_value, chi_square_segregation(c(290, 110), c(3, 1))$p_value)
+  expect_equal(chi_square_segregation(c(90, 30, 30, 10), c(9, 3, 3, 1))$ratio_string,
+               "9:3:3:1")
+  expect_error(chi_square_segregation(c(0, 0), c(3, 1)), "no plants")
+})
+
+test_that("tab and semicolon files are read into columns", {
+  d <- data.frame(plot = 1:3, yield = c(4.1, 5, 6.25))
+  f <- tempfile(fileext = ".tsv")
+  utils::write.table(d, f, sep = "\t", row.names = FALSE)
+  expect_equal(as.data.frame(import_field_data(f)), d, ignore_attr = TRUE)
+  f2 <- tempfile(fileext = ".csv")
+  utils::write.csv2(d, f2, row.names = FALSE)     # decimal comma
+  expect_equal(as.data.frame(import_field_data(f2)), d, ignore_attr = TRUE)
+  f3 <- tempfile(fileext = ".csv")
+  writeLines(c("\"name; short\",yield", "a,1.5", "b,2"), f3)   # ";" inside quotes
+  expect_equal(ncol(import_field_data(f3)), 2L)
+})

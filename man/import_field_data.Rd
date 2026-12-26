@@ -18,7 +18,7 @@ import_field_data(file, sheet = 1, na_strings = c("NA", "", ".", "N/A"), ...)
 (default \code{c("NA", "", ".", "N/A")}).}
 
 \item{...}{Additional arguments forwarded to the underlying reader
-(\code{readr::read_csv()}, \code{readxl::read_excel()}, or \code{sf::st_read()}).}
+(\code{readr::read_delim()}, \code{readxl::read_excel()}, or \code{sf::st_read()}).}
 }
 \value{
 For delimited and Excel files: a \code{\link[tibble:tibble]{tibble}} with

@@ -78,6 +78,11 @@ report <- check_assumptions(
 print(report)
 ```
 
+The analysis of variance needs normal *errors*, not normal yields. With `groups`,
+the Shapiro-Wilk test therefore uses the deviations from the treatment means. For
+a trial with blocks, give the fitted model instead:
+`check_assumptions(analyze_design(...))`.
+
 ---
 
 ## Step 4 — Apply a transformation if needed

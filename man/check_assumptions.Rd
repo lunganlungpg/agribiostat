@@ -7,7 +7,9 @@
 check_assumptions(x, groups = NULL, alpha = 0.05)
 }
 \arguments{
-\item{x}{A numeric vector (NAs are silently removed before testing).}
+\item{x}{A numeric vector (NAs are silently removed before testing), or a
+fitted model: the result of \code{\link[=analyze_design]{analyze_design()}}, \code{\link[stats:aov]{stats::aov()}} or
+\code{\link[stats:lm]{stats::lm()}}.  \code{groups} is not needed then, except for Levene's test.}
 
 \item{groups}{An optional factor or character vector of the same length as
 \code{x} identifying group membership.  Required for Levene's test.}
@@ -27,12 +29,20 @@ test).}
 \item{\code{alpha}}{The significance level used.}
 \item{\code{n_groups}}{Integer.  Number of distinct groups (or \code{NA} if no
 grouping variable was supplied).}
+\item{\code{tested}}{What the Shapiro-Wilk test was applied to.}
 }
 }
 \description{
-Runs a battery of assumption tests on a numeric vector.  By default a
-Shapiro-Wilk normality test is performed.  When a grouping variable is
-supplied, Levene's test for homogeneity of variance is added.  The result
+Runs a battery of assumption tests on a numeric vector or on a fitted model.
+By default a Shapiro-Wilk normality test is performed.  When a grouping
+variable is supplied, Levene's test for homogeneity of variance is added.
+}
+\details{
+The analysis of variance needs normal \emph{errors}, not normal yields: with
+different treatment means the yields themselves have several peaks.  With
+\code{groups} the Shapiro-Wilk test therefore uses the deviations from the group
+means.  With blocks, or for any other design, give the fitted model instead
+of the numbers; its residuals are tested then.  The result
 is an S3 object of class \code{"assumption_report"} containing test statistics,
 pass/fail flags, and a plain-language recommendation.
 }
