@@ -4,23 +4,30 @@
 \alias{auto_transform}
 \title{Auto-Transform Data for Normality}
 \usage{
-auto_transform(x, response_name = "y")
+auto_transform(x, response_name = "y", groups = NULL, alpha = 0.05)
 }
 \arguments{
 \item{x}{A numeric vector.  NAs are removed before analysis.}
 
 \item{response_name}{Character string used as the variable name in the
 \code{formula_suggestion} output (default \code{"y"}).}
+
+\item{groups}{Optional treatment of each value.  The deviations from the group
+means are then tested, before and after the transformation, because the
+errors have to be normal and not the yields.}
+
+\item{alpha}{Numeric significance level (default \code{0.05}).}
 }
 \value{
 An S3 object of class \code{"auto_transform_result"} with components:
 \describe{
-\item{\code{best_transform}}{Character. Name of the best transformation.}
+\item{\code{best_transform}}{Character. Name of the best transformation, or
+\code{"none"} if the data need none.}
 \item{\code{original_p_value}}{Numeric. Shapiro-Wilk p-value on raw data.}
 \item{\code{transformed_p_value}}{Numeric. Shapiro-Wilk p-value after
 transformation.}
 \item{\code{lambda}}{Numeric or \code{NA}. Box-Cox lambda when applicable.}
-\item{\code{formula_suggestion}}{Character. E.g., \code{"y ~ log(x)"}.}
+\item{\code{formula_suggestion}}{Character. E.g., \code{"log(y) ~ treatment"}.}
 \item{\code{all_results}}{Data frame of all transformations tried.}
 \item{\code{plot}}{A \code{ggplot} object comparing the original and best
 transformed distributions.}
@@ -29,7 +36,8 @@ transformed distributions.}
 \description{
 Tests a set of candidate transformations (log, sqrt, inverse, reciprocal,
 Box-Cox) on a numeric vector and selects the one that yields the highest
-Shapiro-Wilk p-value.  Returns an S3 object with the best transformation
+Shapiro-Wilk p-value.  Data that pass the test as they are stay as they are.
+Returns an S3 object with the best transformation
 name, before/after p-values, a formula suggestion, and a ggplot2 comparison.
 }
 \examples{

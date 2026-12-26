@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`check_assumptions()` tested the yields for normality instead of the
+  errors.** With clear treatment differences, sound data failed the
+  Shapiro-Wilk test and a rank test was recommended. With `groups` it now tests
+  the deviations from the group means. A fitted model can be given as well, for
+  trials with blocks.
+- **`auto_transform()` always proposed a transformation**, also for data that
+  need none, and wrote it on the wrong side of the formula
+  (`yield ~ log(x)` instead of `log(yield) ~ treatment`). It has a new argument
+  `groups`, for the same reason as above.
+- `import_field_data()` read tab-separated files, and files with semicolons and
+  decimal commas, into a single column.
+- `chi_square_segregation()` called the shares 0.75 and 0.25 a "1:0 ratio".
+
 - **Significance letters were wrong when groups overlap.** Four means of which
   each differs only from the next but one got "a, a, b, b" instead of
   "a, ab, bc, c", which declared the second and third different. This affected

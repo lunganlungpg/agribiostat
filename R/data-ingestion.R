@@ -119,13 +119,21 @@ summary.hypothesis <- function(object, ...) {
 
 #' Check Statistical Assumptions
 #'
-#' Runs a battery of assumption tests on a numeric vector.  By default a
-#' Shapiro-Wilk normality test is performed.  When a grouping variable is
-#' supplied, Levene's test for homogeneity of variance is added.  The result
+#' Runs a battery of assumption tests on a numeric vector or on a fitted model.
+#' By default a Shapiro-Wilk normality test is performed.  When a grouping
+#' variable is supplied, Levene's test for homogeneity of variance is added.
+#'
+#' The analysis of variance needs normal *errors*, not normal yields: with
+#' different treatment means the yields themselves have several peaks.  With
+#' `groups` the Shapiro-Wilk test therefore uses the deviations from the group
+#' means.  With blocks, or for any other design, give the fitted model instead
+#' of the numbers; its residuals are tested then.  The result
 #' is an S3 object of class `"assumption_report"` containing test statistics,
 #' pass/fail flags, and a plain-language recommendation.
 #'
-#' @param x A numeric vector (NAs are silently removed before testing).
+#' @param x A numeric vector (NAs are silently removed before testing), or a
+#'   fitted model: the result of [analyze_design()], [stats::aov()] or
+#'   [stats::lm()].  `groups` is not needed then, except for Levene's test.
 #' @param groups An optional factor or character vector of the same length as
 #'   `x` identifying group membership.  Required for Levene's test.
 #' @param alpha Numeric significance level (default `0.05`).
@@ -142,6 +150,7 @@ summary.hypothesis <- function(object, ...) {
 #'     \item{`alpha`}{The significance level used.}
 #'     \item{`n_groups`}{Integer.  Number of distinct groups (or `NA` if no
 #'       grouping variable was supplied).}
+#'     \item{`tested`}{What the Shapiro-Wilk test was applied to.}
 #'   }
 #'
 #' @examples
@@ -160,6 +169,21 @@ summary.hypothesis <- function(object, ...) {
 #' @importFrom stats shapiro.test
 #' @export
 check_assumptions <- function(x, groups = NULL, alpha = 0.05) {
+  tested <- "the values"
+  if (inherits(x, "agristat_aov")) x <- x$model
+  if (inherits(x, "aovlist")) {
+    # Split and strip plots: the errors of the single plots
+    parts  <- stats::proj(x)
+    inner  <- Filter(function(p) "Residuals" %in% colnames(p), parts)
+    if (length(inner) == 0L) {
+      rlang::abort("The model has no error term, so there are no errors to test.")
+    }
+    x      <- as.numeric(inner[[length(inner)]][, "Residuals"])
+    tested <- "the single-plot errors of the model"
+  } else if (inherits(x, c("lm", "lmerMod"))) {
+    x      <- as.numeric(stats::residuals(x))
+    tested <- "the residuals of the model"
+  }
   # Validate inputs
   if (!is.numeric(x)) {
     rlang::abort("`x` must be a numeric vector.")
@@ -209,7 +233,14 @@ check_assumptions <- function(x, groups = NULL, alpha = 0.05) {
   }
 
   # Shapiro-Wilk normality test (max 5000 obs)
-  sw_input <- if (n > 5000L) x_clean[seq_len(5000L)] else x_clean
+  # Deviations from the group means, so that treatment effects do not count
+  # as non-normality
+  sw_values <- x_clean
+  if (!is.null(grp_clean)) {
+    sw_values <- x_clean - stats::ave(x_clean, as.character(grp_clean))
+    if (tested == "the values") tested <- "the deviations from the group means"
+  }
+  sw_input <- if (n > 5000L) sw_values[seq_len(5000L)] else sw_values
   sw <- tryCatch(
     stats::shapiro.test(sw_input),
     error = function(e) {
@@ -235,7 +266,7 @@ check_assumptions <- function(x, groups = NULL, alpha = 0.05) {
   # Levene's test (only when groups are provided)
   n_groups <- NA_integer_
   if (!is.null(grp_clean)) {
-    grp_factor <- as.factor(grp_clean)
+    grp_factor <- droplevels(as.factor(grp_clean))
     n_groups   <- nlevels(grp_factor)
 
     if (n_groups < 2L) {
@@ -285,20 +316,23 @@ check_assumptions <- function(x, groups = NULL, alpha = 0.05) {
     interpretation = interpretation,
     recommendation = recommendation,
     alpha          = alpha,
-    n_groups       = n_groups
+    n_groups       = n_groups,
+    tested         = tested
   )
 }
 
 # Helper: create assumption_report
 .make_assumption_report <- function(test_results, interpretation,
-                                    recommendation, alpha, n_groups) {
+                                    recommendation, alpha, n_groups,
+                                    tested = "the values") {
   structure(
     list(
       test_results   = test_results,
       interpretation = interpretation,
       recommendation = recommendation,
       alpha          = alpha,
-      n_groups       = n_groups
+      n_groups       = n_groups,
+      tested         = tested
     ),
     class = "assumption_report"
   )
@@ -345,6 +379,7 @@ print.assumption_report <- function(x, ...) {
   cat(strrep("-", 40L), "\n", sep = "")
   cat(sprintf("Significance level: \u03b1 = %g\n\n", x$alpha))
 
+  if (!is.null(x$tested)) cat(sprintf("Normality of %s\n\n", x$tested))
   cat("Test Results:\n")
   for (i in seq_len(nrow(x$test_results))) {
     row <- x$test_results[i, ]
@@ -383,21 +418,27 @@ summary.assumption_report <- function(object, ...) {
 #'
 #' Tests a set of candidate transformations (log, sqrt, inverse, reciprocal,
 #' Box-Cox) on a numeric vector and selects the one that yields the highest
-#' Shapiro-Wilk p-value.  Returns an S3 object with the best transformation
+#' Shapiro-Wilk p-value.  Data that pass the test as they are stay as they are.
+#' Returns an S3 object with the best transformation
 #' name, before/after p-values, a formula suggestion, and a ggplot2 comparison.
 #'
 #' @param x A numeric vector.  NAs are removed before analysis.
 #' @param response_name Character string used as the variable name in the
 #'   `formula_suggestion` output (default `"y"`).
+#' @param groups Optional treatment of each value.  The deviations from the group
+#'   means are then tested, before and after the transformation, because the
+#'   errors have to be normal and not the yields.
+#' @param alpha Numeric significance level (default `0.05`).
 #'
 #' @return An S3 object of class `"auto_transform_result"` with components:
 #'   \describe{
-#'     \item{`best_transform`}{Character. Name of the best transformation.}
+#'     \item{`best_transform`}{Character. Name of the best transformation, or
+#'       `"none"` if the data need none.}
 #'     \item{`original_p_value`}{Numeric. Shapiro-Wilk p-value on raw data.}
 #'     \item{`transformed_p_value`}{Numeric. Shapiro-Wilk p-value after
 #'       transformation.}
 #'     \item{`lambda`}{Numeric or `NA`. Box-Cox lambda when applicable.}
-#'     \item{`formula_suggestion`}{Character. E.g., `"y ~ log(x)"`.}
+#'     \item{`formula_suggestion`}{Character. E.g., `"log(y) ~ treatment"`.}
 #'     \item{`all_results`}{Data frame of all transformations tried.}
 #'     \item{`plot`}{A `ggplot` object comparing the original and best
 #'       transformed distributions.}
@@ -415,12 +456,18 @@ summary.assumption_report <- function(object, ...) {
 #' @importFrom rlang .data
 #' @importFrom stats shapiro.test optimise
 #' @export
-auto_transform <- function(x, response_name = "y") {
+auto_transform <- function(x, response_name = "y", groups = NULL, alpha = 0.05) {
   if (!is.numeric(x)) rlang::abort("`x` must be a numeric vector.")
   if (!is.character(response_name) || length(response_name) != 1L) {
     rlang::abort("`response_name` must be a single character string.")
   }
 
+  if (!is.null(groups)) {
+    if (length(groups) != length(x)) {
+      rlang::abort("`groups` must have the same length as `x`.")
+    }
+    groups <- as.character(groups)[is.finite(x)]
+  }
   x_clean <- x[is.finite(x)]
   n <- length(x_clean)
 
@@ -430,6 +477,7 @@ auto_transform <- function(x, response_name = "y") {
 
   # Shapiro-Wilk p-value helper (returns NA on error)
   .sw_p <- function(z) {
+    if (!is.null(groups)) z <- z - stats::ave(z, groups)
     z <- z[is.finite(z)]
     if (length(z) < 3L) return(NA_real_)
     z_use <- if (length(z) > 5000L) z[seq_len(5000L)] else z
@@ -450,7 +498,7 @@ auto_transform <- function(x, response_name = "y") {
     reciprocal = list(fn = function(v) 1 / v, valid = function(v) all(v != 0)),
     boxcox    = list(
       fn = function(v) {
-        lam <- .boxcox_lambda(v)
+        lam <- .boxcox_lambda(v, groups)
         if (is.na(lam)) return(rep(NA_real_, length(v)))
         if (abs(lam) < 1e-10) log(v) else (v^lam - 1) / lam
       },
@@ -479,7 +527,7 @@ auto_transform <- function(x, response_name = "y") {
     p <- .sw_p(z)
 
     lam <- NA_real_
-    if (nm == "boxcox") lam <- .boxcox_lambda(x_clean)
+    if (nm == "boxcox") lam <- .boxcox_lambda(x_clean, groups)
 
     all_results[[nm]] <- data.frame(
       transform  = nm,
@@ -496,7 +544,11 @@ auto_transform <- function(x, response_name = "y") {
   # Best: highest p-value (excluding "none")
   candidates <- all_df[all_df$applicable & all_df$transform != "none" &
                           !is.na(all_df$p_value), ]
-  if (nrow(candidates) == 0L) {
+  # A transformation that is not needed only makes the results harder to read
+  good_as_is <- !is.na(original_p) && original_p >= alpha
+  better     <- nrow(candidates) > 0L &&
+    (is.na(original_p) || max(candidates$p_value) > original_p)
+  if (good_as_is || !better) {
     best_name <- "none"
     best_p    <- original_p
     best_lam  <- NA_real_
@@ -554,15 +606,17 @@ auto_transform <- function(x, response_name = "y") {
 }
 
 # Internal: compute Box-Cox lambda via profile log-likelihood
-.boxcox_lambda <- function(x) {
-  x <- x[is.finite(x) & x > 0]
+.boxcox_lambda <- function(x, groups = NULL) {
+  keep <- is.finite(x) & x > 0
+  if (!is.null(groups)) groups <- groups[keep]
+  x <- x[keep]
   if (length(x) < 3L) return(NA_real_)
   n        <- length(x)
   log_x_sum <- sum(log(x))
 
   llik <- function(lam) {
     y <- if (abs(lam) < 1e-10) log(x) else (x^lam - 1) / lam
-    mu <- mean(y)
+    mu <- if (is.null(groups)) mean(y) else stats::ave(y, groups)
     -n / 2 * log(sum((y - mu)^2) / n) + (lam - 1) * log_x_sum
   }
 
@@ -575,24 +629,20 @@ auto_transform <- function(x, response_name = "y") {
 
 # Internal: build formula suggestion string
 .formula_suggestion <- function(transform_name, response_name, lambda) {
-  predictor <- switch(
+  y <- response_name
+  left <- switch(
     transform_name,
-    none      = "x",
-    log       = "log(x)",
-    sqrt      = "sqrt(x)",
-    inverse   = "1/x",
-    boxcox    = {
-      if (!is.na(lambda) && abs(lambda) < 1e-10) {
-        "log(x)"
-      } else if (!is.na(lambda)) {
-        sprintf("(x^%.3f - 1) / %.3f", lambda, lambda)
-      } else {
-        "boxcox(x)"
-      }
+    log       = sprintf("log(%s)", y),
+    sqrt      = sprintf("sqrt(%s)", y),
+    inverse   = sprintf("I(1 / %s)", y),
+    boxcox    = if (is.na(lambda) || abs(lambda) < 1e-10) {
+      sprintf("log(%s)", y)
+    } else {
+      sprintf("I((%s^%.3f - 1) / %.3f)", y, lambda, lambda)
     },
-    "x"
+    y
   )
-  paste0(response_name, " ~ ", predictor)
+  paste0(left, " ~ treatment")
 }
 
 #' Print an `auto_transform_result` Object
@@ -796,6 +846,7 @@ chi_square_segregation <- function(observed, expected_ratios, alpha = 0.05) {
   }
 
   n_total  <- sum(observed)
+  if (n_total == 0) rlang::abort("`observed` has no plants at all.")
   ratio_sum <- sum(expected_ratios)
   expected  <- (expected_ratios / ratio_sum) * n_total
 
@@ -813,7 +864,12 @@ chi_square_segregation <- function(observed, expected_ratios, alpha = 0.05) {
   chi_sq   <- sum((observed - expected)^2 / expected)
   p_value  <- stats::pchisq(chi_sq, df = df, lower.tail = FALSE)
 
-  ratio_string <- paste(as.integer(round(expected_ratios)), collapse = ":")
+  # Shares such as 0.75 and 0.25 read as 3:1
+  whole <- function(r) all(abs(r - round(r)) < 1e-6)
+  shown <- expected_ratios
+  if (!whole(shown) && whole(shown / min(shown))) shown <- shown / min(shown)
+  ratio_string <- paste(format(if (whole(shown)) round(shown) else signif(shown, 4),
+                               trim = TRUE, drop0trailing = TRUE), collapse = ":")
   goodness_of_fit <- p_value >= alpha
 
   interpretation <- if (goodness_of_fit) {
@@ -885,7 +941,7 @@ print.chi_square_result <- function(x, ...) {
 #' @param na_strings Character vector of strings to treat as `NA`
 #'   (default `c("NA", "", ".", "N/A")`).
 #' @param ... Additional arguments forwarded to the underlying reader
-#'   (`readr::read_csv()`, `readxl::read_excel()`, or `sf::st_read()`).
+#'   (`readr::read_delim()`, `readxl::read_excel()`, or `sf::st_read()`).
 #'
 #' @return
 #' For delimited and Excel files: a [`tibble`][tibble::tibble] with
@@ -908,7 +964,7 @@ print.chi_square_result <- function(x, ...) {
 #' attr(df, "agristat_metadata")
 #'
 #' @seealso [check_assumptions()], [declare_hypothesis()]
-#' @importFrom readr read_csv
+#' @importFrom readr read_delim locale
 #' @importFrom utils read.csv
 #' @importFrom tools file_ext
 #' @export
@@ -939,6 +995,17 @@ import_field_data <- function(file, sheet = 1, na_strings = c("NA", "", ".", "N/
   result
 }
 
+# The character that separates the columns, from the header line: tab, semicolon
+# (with a decimal comma, as spreadsheets write it in many countries) or comma
+.guess_delimiter <- function(file) {
+  header <- readLines(file, n = 1L, warn = FALSE)
+  header <- gsub("\"[^\"]*\"", "", iconv(header, "", "UTF-8", sub = "?"))
+  count  <- function(ch) lengths(regmatches(header, gregexpr(ch, header, fixed = TRUE)))
+  if (length(header) == 0L) return(",")
+  if (count("\t") > 0L) return("\t")
+  if (count(";") > count(",")) ";" else ","
+}
+
 # Internal: import delimited text files
 .import_delimited <- function(file, na_strings, ...) {
   # Check for empty file
@@ -947,18 +1014,24 @@ import_field_data <- function(file, sheet = 1, na_strings = c("NA", "", ".", "N/
     rlang::abort(sprintf("File is empty: '%s'", file))
   }
 
+  delim   <- .guess_delimiter(file)
+  decimal <- if (delim == ";") "," else "."
   df <- tryCatch(
-    readr::read_csv(
+    readr::read_delim(
       file,
+      delim       = delim,
       na          = na_strings,
+      trim_ws     = TRUE,
+      locale      = readr::locale(decimal_mark = decimal,
+                                  grouping_mark = if (decimal == ",") "." else ","),
       show_col_types = FALSE,
       ...
     ),
     error = function(e) {
-      # Fallback to base R for non-UTF8 or delimiter issues
       tryCatch(
-        utils::read.csv(file, na.strings = na_strings,
-                        fileEncoding = "latin1", ...),
+        utils::read.table(file, header = TRUE, sep = delim, dec = decimal,
+                          quote = "\"", fill = TRUE, comment.char = "",
+                          na.strings = na_strings, fileEncoding = "latin1", ...),
         error = function(e2) {
           rlang::abort(sprintf("Failed to read file '%s': %s", file,
                                conditionMessage(e2)))
