@@ -519,3 +519,70 @@ test_that("design_crd() with numeric treatments", {
   d <- design_crd(treatments = c(1, 2, 3), replicates = 2L, seed = 1L)
   expect_equal(nrow(d$layout), 6L)
 })
+
+# ============================================================================
+# Split and strip plots: each factor against its own error
+# ============================================================================
+
+# Yates's oat trial (1935): 6 blocks, 3 varieties on whole plots, 4 nitrogen
+# levels on sub-plots. Yields in quarter pounds, as in MASS::oats.
+oats <- data.frame(
+  block = rep(1:6, each = 12),
+  whole_plot_level = rep(rep(c("Victory", "Golden rain", "Marvellous"), each = 4), 6),
+  sub_plot_level = rep(c("N0", "N1", "N2", "N3"), 18),
+  yield = c(111, 130, 157, 174, 117, 114, 161, 141, 105, 140, 118, 156, 61, 91, 97, 100, 70, 108,
+            126, 149, 96, 124, 121, 144, 68, 64, 112, 86, 60, 102, 89, 96, 89, 129, 132, 124, 74,
+            89, 81, 122, 64, 103, 132, 133, 70, 89, 104, 117, 62, 90, 100, 116, 80, 82, 94, 126,
+            63, 70, 109, 99, 53, 74, 118, 113, 89, 82, 86, 104, 97, 99, 119, 121)
+)
+oats$whole_plot_id <- paste(oats$block, oats$whole_plot_level)
+oats_design <- design_split_plot(unique(oats$whole_plot_level), unique(oats$sub_plot_level),
+                                 blocks = 6L)
+
+test_that("split plot gives the published ANOVA of the oat trial", {
+  fit <- analyze_design(oats_design, "yield", oats)
+  tab <- anova_table(fit)
+  expect_equal(tab$Source, c("block", "whole_plot_level", "Error (whole plots)", "sub_plot_level",
+                             "whole_plot_level:sub_plot_level", "Error (sub-plots)"))
+  expect_equal(tab$Df, c(5, 2, 10, 3, 6, 45))
+  expect_equal(tab$SS, c(15875.3, 1786.4, 6013.3, 20020.5, 321.8, 7968.8), tolerance = 1e-5)
+  expect_equal(tab[["F value"]][c(2, 4, 5)], c(1.485, 37.686, 0.303), tolerance = 1e-3)
+  expect_equal(tab[["p value"]][2], 0.2724, tolerance = 1e-3)
+  # The mixed model says the same
+  mixed <- stats::anova(fit$model)
+  expect_equal(mixed[["F value"]][2:4], tab[["F value"]][c(2, 4, 5)], tolerance = 1e-3)
+  expect_match(export_results_table(fit), "Error \\(whole plots\\)")
+})
+
+test_that("error degrees of freedom add up and agree with the table", {
+  designs <- list(
+    design_split_plot(LETTERS[1:3], letters[1:4], blocks = 5L, seed = 1L),
+    design_split_split_plot(LETTERS[1:3], letters[1:2], c("x", "y", "z"), blocks = 4L, seed = 1L),
+    design_strip_plot(LETTERS[1:3], letters[1:4], blocks = 5L, seed = 1L)
+  )
+  set.seed(8)
+  for (d in designs) {
+    data <- d$layout
+    data$y <- rnorm(nrow(data)) + rnorm(5)[as.integer(data$block)]
+    tab <- anova_table(suppressMessages(analyze_design(d, "y", data)))
+    errors <- grepl("^Error", tab$Source)
+    expect_equal(tab$Df[errors], unname(compute_error_terms(d)))
+    expect_equal(sum(tab$Df), nrow(data) - 1)
+    expect_equal(sum(tab$SS), sum((data$y - mean(data$y))^2))
+    # every F value belongs to the next error line
+    for (i in which(!is.na(tab[["F value"]]))) {
+      own <- min(which(errors & seq_along(errors) > i))
+      expect_equal(tab[["F value"]][i], tab$MS[i] / tab$MS[own])
+    }
+  }
+})
+
+test_that("anova_table() works for other designs and refuses missing plots", {
+  d <- design_rcbd(c("A", "B", "C"), blocks = 4L, seed = 2L)
+  data <- d$layout
+  data$y <- c(5, 7, 6, 5, 8, 6, 4, 7, 7, 5, 9, 6)
+  tab <- anova_table(analyze_design(d, "y", data))
+  expect_equal(tab$Source, c("treatment", "block", "Residuals"))
+  expect_error(anova_table(analyze_design(oats_design, "yield", oats[-7, ])), "missing")
+  expect_error(anova_table(data), "agristat_aov")
+})

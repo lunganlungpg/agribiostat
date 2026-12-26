@@ -455,11 +455,11 @@ design_split_plot <- function(whole_plot_factor, sub_plot_factor,
     ),
     error_structure = list(
       whole_plot_error = list(
-        df = blocks * (a - 1L),
+        df = (blocks - 1L) * (a - 1L),
         description = "Error(block:whole_plot_factor)"
       ),
       sub_plot_error = list(
-        df = n_whole_plots * (b - 1L),
+        df = a * (blocks - 1L) * (b - 1L),
         description = "Error(whole_plot_id:sub_plot_factor)"
       )
     )
@@ -569,15 +569,15 @@ design_split_split_plot <- function(whole_plot_factor, sub_plot_factor,
     ),
     error_structure = list(
       whole_plot_error = list(
-        df = blocks * (a - 1L),
+        df = (blocks - 1L) * (a - 1L),
         description = "Error A (whole-plot)"
       ),
       sub_plot_error = list(
-        df = blocks * a * (b - 1L),
+        df = a * (blocks - 1L) * (b - 1L),
         description = "Error B (sub-plot)"
       ),
       sub_sub_plot_error = list(
-        df = blocks * a * b * (cc - 1L),
+        df = a * b * (blocks - 1L) * (cc - 1L),
         description = "Error C (sub-sub-plot)"
       )
     )
@@ -671,15 +671,15 @@ design_strip_plot <- function(row_factor, col_factor, blocks, seed = NULL) {
     ),
     error_structure = list(
       row_error = list(
-        df = blocks * (a - 1L),
+        df = (blocks - 1L) * (a - 1L),
         description = "Error for row factor"
       ),
       col_error = list(
-        df = blocks * (b - 1L),
+        df = (blocks - 1L) * (b - 1L),
         description = "Error for column factor"
       ),
       interaction_error = list(
-        df = (a - 1L) * (b - 1L) * blocks,
+        df = (blocks - 1L) * (a - 1L) * (b - 1L),
         description = "Error for row x col interaction"
       )
     )
@@ -786,8 +786,13 @@ design_latin_square <- function(factor_levels, seed = NULL) {
 #' | CRD | `response ~ treatment` | `stats::aov()` |
 #' | RCBD | `response ~ treatment + block` | `stats::aov()` |
 #' | Factorial | `response ~ A * B * ...` | `stats::aov()` |
-#' | Split-plot | mixed model | `lme4::lmer()` |
+#' | Split-plot | `response ~ block + A * B + (1 | whole plot)` | `lme4::lmer()` |
+#' | Split-split-plot | `response ~ block + A * B * C + (1 | whole plot) + (1 | sub-plot)` | `lme4::lmer()` |
+#' | Strip-plot | `response ~ block + A * B + (1 | block:A) + (1 | block:B)` | `lme4::lmer()` |
 #' | Latin Square | `response ~ row + column + treatment` | `stats::aov()` |
+#'
+#' `lmer()` reports F values without p-values. The classical table with one error
+#' term for each plot size, and p-values, comes from [anova_table()].
 #'
 #' @param design A `field_design` object (created by one of the
 #'   `design_*()` functions).
@@ -797,7 +802,7 @@ design_latin_square <- function(factor_levels, seed = NULL) {
 #'   columns (must include `plot_id` to join with `design$layout`).
 #'
 #' @return An S3 object of class `c("agristat_aov", "aov")` or
-#'   `c("agristat_aov", "lmerMod")` (for split-plot designs), depending on
+#'   `c("agristat_aov", "lmerMod")` (for split and strip plots), depending on
 #'   the design type.  The object carries a `design` attribute with the
 #'   original `field_design`.
 #'
@@ -810,7 +815,7 @@ design_latin_square <- function(factor_levels, seed = NULL) {
 #' summary(result)
 #'
 #' @seealso [design_crd()], [design_rcbd()], [design_factorial()],
-#'   [plot_anova_diagnostics()]
+#'   [anova_table()], [plot_anova_diagnostics()]
 #' @export
 analyze_design <- function(design, response, data) {
   if (!inherits(design, "field_design")) {
@@ -876,7 +881,7 @@ analyze_design <- function(design, response, data) {
       data$whole_plot_id    <- as.factor(data$whole_plot_id)
       fm <- stats::as.formula(
         paste(response,
-              "~ whole_plot_level * sub_plot_level + (1 | whole_plot_id)")
+              "~ block + whole_plot_level * sub_plot_level + (1 | whole_plot_id)")
       )
       if (!requireNamespace("lme4", quietly = TRUE)) {
         rlang::abort("Package 'lme4' is required for split-plot analysis.")
@@ -894,14 +899,15 @@ analyze_design <- function(design, response, data) {
       data$whole_plot_level   <- as.factor(data$whole_plot_level)
       data$sub_plot_level     <- as.factor(data$sub_plot_level)
       data$sub_sub_plot_level <- as.factor(data$sub_sub_plot_level)
+      data$block              <- as.factor(data$block)
       data$whole_plot_id      <- as.factor(data$whole_plot_id)
       if (!requireNamespace("lme4", quietly = TRUE)) {
         rlang::abort("Package 'lme4' is required for split-split-plot analysis.")
       }
       fm <- stats::as.formula(paste(
         response,
-        "~ whole_plot_level * sub_plot_level * sub_sub_plot_level",
-        "+ (1 | whole_plot_id)"
+        "~ block + whole_plot_level * sub_plot_level * sub_sub_plot_level",
+        "+ (1 | whole_plot_id) + (1 | whole_plot_id:sub_plot_level)"
       ))
       lme4::lmer(fm, data = data, REML = TRUE)
     },
@@ -928,10 +934,15 @@ analyze_design <- function(design, response, data) {
       data$row_level <- as.factor(data$row_level)
       data$col_level <- as.factor(data$col_level)
       data$block     <- as.factor(data$block)
-      fm <- stats::as.formula(
-        paste(response, "~ block + row_level + col_level + row_level:col_level")
-      )
-      stats::aov(fm, data = data)
+      if (!requireNamespace("lme4", quietly = TRUE)) {
+        rlang::abort("Package 'lme4' is required for strip-plot analysis.")
+      }
+      fm <- stats::as.formula(paste(
+        response,
+        "~ block + row_level * col_level",
+        "+ (1 | block:row_level) + (1 | block:col_level)"
+      ))
+      lme4::lmer(fm, data = data, REML = TRUE)
     },
     rlang::abort(sprintf("Unsupported design type: '%s'.", dtype))
   )
@@ -947,6 +958,84 @@ analyze_design <- function(design, response, data) {
   )
 }
 # ============================================================================
+
+#' ANOVA Table with the Right Error Term for Each Factor
+#'
+#' Factors that were applied to large plots must be tested against the variation
+#' between large plots. For split-plot, split-split-plot and strip-plot designs
+#' the table therefore has one error line for each plot size. For all other
+#' designs it is the usual table of [stats::aov()].
+#'
+#' @param x An `agristat_aov` object from [analyze_design()].
+#'
+#' @return A data frame with the columns `Source`, `Df`, `SS`, `MS`, `F value`
+#'   and `p value`. Each F value uses the next error line below it.
+#'
+#' @details
+#' The table needs a complete trial. With missing plots the sums of squares are
+#' not unique; use the mixed model in `x$model` then.
+#'
+#' @examples
+#' set.seed(3)
+#' d <- design_split_plot(c("Dry", "Wet"), c("V1", "V2", "V3"), blocks = 4, seed = 3)
+#' df <- d$layout
+#' df$yield <- 5 + (df$whole_plot_level == "Wet") + rnorm(nrow(df), 0, 0.3)
+#' anova_table(analyze_design(d, "yield", df))
+#'
+#' @seealso [analyze_design()], [compute_error_terms()]
+#' @export
+anova_table <- function(x) {
+  if (!inherits(x, "agristat_aov")) {
+    rlang::abort("`x` must be an `agristat_aov` object from `analyze_design()`.")
+  }
+  tidy <- function(tab, error_name = "Residuals") {
+    source <- trimws(rownames(tab))
+    source[source == "Residuals"] <- error_name
+    column <- function(name) if (is.null(tab[[name]])) rep(NA_real_, nrow(tab)) else tab[[name]]
+    data.frame(Source = source, Df = tab[["Df"]], SS = tab[["Sum Sq"]],
+               MS = tab[["Mean Sq"]], `F value` = column("F value"),
+               `p value` = column("Pr(>F)"), check.names = FALSE,
+               stringsAsFactors = FALSE)
+  }
+  if (inherits(x$model, "aov")) return(tidy(summary(x$model)[[1L]]))
+
+  spec <- switch(x$design$design_type,
+    split_plot = list(
+      fixed = c("whole_plot_level", "sub_plot_level"),
+      error = "block / whole_plot_level",
+      names = c("block", "Error (whole plots)", "Error (sub-plots)")
+    ),
+    split_split_plot = list(
+      fixed = c("whole_plot_level", "sub_plot_level", "sub_sub_plot_level"),
+      error = "block / whole_plot_level / sub_plot_level",
+      names = c("block", "Error (whole plots)", "Error (sub-plots)",
+                "Error (sub-sub-plots)")
+    ),
+    strip_plot = list(
+      fixed = c("row_level", "col_level"),
+      error = "block / (row_level + col_level)",
+      names = c("block", "Error (rows)", "Error (columns)", "Error (row x column)")
+    ),
+    rlang::abort(sprintf("No ANOVA table for design type '%s'.", x$design$design_type))
+  )
+  data <- stats::model.frame(x$model)
+  cells <- table(data[c("block", spec$fixed)])
+  if (any(cells != cells[1L]) || anyNA(data)) {
+    rlang::abort(paste(
+      "Some plots are missing, so the sums of squares are not unique.",
+      "Use the mixed model instead: `summary(x$model)`."
+    ))
+  }
+  fm <- stats::as.formula(sprintf("`%s` ~ %s + Error(%s)", x$response,
+                                  paste(spec$fixed, collapse = " * "), spec$error))
+  # Orthogonal contrasts keep every factor inside its own stratum
+  strata <- summary(stats::aov(fm, data = data, contrasts = stats::setNames(
+    rep(list("contr.helmert"), length(spec$fixed)), spec$fixed)))
+  out <- do.call(rbind, Map(function(st, name) tidy(st[[1L]], name),
+                            unclass(strata), spec$names))
+  rownames(out) <- NULL
+  out
+}
 
 #' Compute Error Term Degrees of Freedom for a Design
 #'

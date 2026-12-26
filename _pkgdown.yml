@@ -77,6 +77,7 @@ reference:
       - design_incomplete_block
       - design_augmented
       - analyze_design
+      - anova_table
       - compute_error_terms
       - get_error_structure
       - extract_variance_components
