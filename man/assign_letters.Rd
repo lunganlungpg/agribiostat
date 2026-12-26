@@ -21,20 +21,13 @@ A character vector of significance letters, same length and names as
 \description{
 Implements the letter-assignment algorithm for mean separation tests (DMRT,
 Tukey, etc.). Means that are not significantly different share a letter.
-The algorithm scans through ordered means and assigns the next available
-letter whenever a significant difference is found.
+Two means share a letter if, and only if, they are not significantly different.
 }
 \details{
-The algorithm follows these steps:
-\enumerate{
-\item Begin with letter \code{"a"}.
-\item For the highest mean, try to extend the current letter group to include
-subsequent means. A mean joins the current group if the range
-(highest − current) \eqn{<} \eqn{R_p} for the appropriate span \eqn{p}.
-\item When a significant difference is found, start a new letter.
-\item A treatment may carry multiple letters if it is not significantly
-different from treatments in two separate groups.
-}
+Two means that span \eqn{p} ordered means differ significantly if their range
+is at least \eqn{R_p}. A pair that lies inside a wider group without a
+significant range is not declared different (Duncan's rule). The letters are
+then found by \code{\link[=assign_letters_from_matrix]{assign_letters_from_matrix()}}.
 }
 \examples{
 means_sorted <- c(A = 14.8, C = 12.5, D = 11.0, B = 10.2)

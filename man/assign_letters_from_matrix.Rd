@@ -19,6 +19,12 @@ A named character vector of significance letters.
 \description{
 Alternative letter-assignment entry point used internally by Tukey HSD.
 Given a matrix where \code{sig_mat[i, j] = TRUE} means treatments \code{i} and \code{j}
-are significantly different, produces a letter vector.
+are significantly different, produces a letter vector. Two treatments share a
+letter if, and only if, they are not significantly different.
+}
+\references{
+Piepho, H.-P. (2004). An algorithm for a letter-based
+representation of all-pairwise comparisons. \emph{Journal of Computational and
+Graphical Statistics}, 13(2), 456-466.
 }
 \keyword{internal}

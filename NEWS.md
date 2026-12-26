@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- **Significance letters were wrong when groups overlap.** Four means of which
+  each differs only from the next but one got "a, a, b, b" instead of
+  "a, ab, bc, c", which declared the second and third different. This affected
+  `dmrt()`, `tukey_hsd()` and `mean_separation()`. Two means now share a letter
+  if, and only if, they are not significantly different.
+- **`tukey_hsd()` on a vector of means gave p-values that were too small** and
+  intervals that were too narrow by a factor of 1.41. It now equals
+  `stats::TukeyHSD()`. Calls with an `aov` model were right.
+- **Tukey letters ignored treatments with a hyphen in their name**, such as
+  "IR-64": all of them got the letter "a", however different they were.
+
+Please run these analyses again if you used the letters or the means vector.
+
 ## agristat 1.0.1
 
 ### Fixed
