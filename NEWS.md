@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`design_augmented()` planted the checks in the first plots of every block**
+  instead of at random places among the test lines. A fertility trend within
+  the blocks then went into every comparison of a line with a check. It also
+  left blocks uneven (10 lines in 4 blocks gave 3, 3, 3 and 1).
+
 - **`check_assumptions()` tested the yields for normality instead of the
   errors.** With clear treatment differences, sound data failed the
   Shapiro-Wilk test and a rank test was recommended. With `groups` it now tests

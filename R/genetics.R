@@ -378,6 +378,9 @@ design_incomplete_block <- function(genotypes, block_size, replicates,
 #'   \item Each **test** genotype appears in exactly one block (unreplicated).
 #' }
 #'
+#' Checks and test lines are placed in one random order within each block, and the
+#' test lines are spread over the blocks as evenly as their number allows.
+#'
 #' @param test_genotypes Character vector.  Names of unreplicated test lines.
 #' @param check_genotypes Character vector.  Names of replicated check
 #'   genotypes (>= 1).
@@ -414,48 +417,31 @@ design_augmented <- function(test_genotypes, check_genotypes,
     rlang::abort("`check_genotypes` must be a non-empty character vector.")
   if (!.is_whole_number(replicates_checks) || replicates_checks < 1L)
     rlang::abort("`replicates_checks` must be a positive integer.")
+  if (anyDuplicated(c(test_genotypes, check_genotypes)))
+    rlang::abort("Every genotype may be named only once, as a test line or as a check.")
 
   n_blocks <- as.integer(replicates_checks)
   n_test   <- length(test_genotypes)
 
   if (!is.null(seed)) set.seed(seed)
 
-  tests_per_block <- ceiling(n_test / n_blocks)
-  test_order      <- sample(test_genotypes)
+  # Test lines as evenly over the blocks as possible, the larger blocks at random
+  block_of_test <- rep_len(sample.int(n_blocks), n_test)[sample.int(n_test)]
 
-  block_vec <- integer(0)
-  plot_vec  <- integer(0)
-  geno_vec  <- character(0)
-  type_vec  <- character(0)
-
-  plot_id <- 1L
-  for (b in seq_len(n_blocks)) {
-    check_order <- sample(check_genotypes)
-    for (chk in check_order) {
-      block_vec <- c(block_vec, b)
-      plot_vec  <- c(plot_vec,  plot_id)
-      geno_vec  <- c(geno_vec,  chk)
-      type_vec  <- c(type_vec,  "check")
-      plot_id   <- plot_id + 1L
-    }
-    start <- (b - 1L) * tests_per_block + 1L
-    end   <- min(b * tests_per_block, n_test)
-    if (start <= n_test) {
-      for (t in seq.int(start, end)) {
-        block_vec <- c(block_vec, b)
-        plot_vec  <- c(plot_vec,  plot_id)
-        geno_vec  <- c(geno_vec,  test_order[t])
-        type_vec  <- c(type_vec,  "test")
-        plot_id   <- plot_id + 1L
-      }
-    }
-  }
-
+  layout <- data.frame(
+    block    = c(rep(seq_len(n_blocks), each = length(check_genotypes)), block_of_test),
+    genotype = c(rep(check_genotypes, n_blocks), test_genotypes),
+    type     = rep(c("check", "test"), c(n_blocks * length(check_genotypes), n_test)),
+    stringsAsFactors = FALSE
+  )
+  # Checks and test lines share one random order within each block. Checks at the
+  # start of every block would measure the edge of the field, not the block.
+  layout <- layout[order(layout$block, stats::runif(nrow(layout))), ]
   data.frame(
-    block    = block_vec,
-    plot_id  = plot_vec,
-    genotype = geno_vec,
-    type     = type_vec,
+    block    = layout$block,
+    plot_id  = seq_len(nrow(layout)),
+    genotype = layout$genotype,
+    type     = layout$type,
     stringsAsFactors = FALSE
   )
 }
