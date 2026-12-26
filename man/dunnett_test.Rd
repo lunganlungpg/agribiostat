@@ -9,7 +9,9 @@ dunnett_test(
   group,
   control,
   alpha = 0.05,
-  alternative = c("two.sided", "less", "greater")
+  alternative = c("two.sided", "less", "greater"),
+  mse = NULL,
+  df = NULL
 )
 }
 \arguments{
@@ -24,6 +26,9 @@ control group is identified by \code{control}.}
 
 \item{alternative}{Direction of the test: \code{"two.sided"} (default),
 \code{"less"}, or \code{"greater"}.}
+
+\item{mse, df}{Error mean square and its degrees of freedom from a larger
+model, for example with blocks. By default from a one-way ANOVA.}
 }
 \value{
 An S3 object of class \code{dunnett_result} containing:

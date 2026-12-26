@@ -10,7 +10,8 @@ mean_separation(
   alpha = 0.05,
   control_group = NULL,
   contrast_matrix = NULL,
-  ...
+  ...,
+  which = NULL
 )
 }
 \arguments{
@@ -30,6 +31,10 @@ when \code{method = "dunnett"}.}
 when \code{method = "contrasts"}.}
 
 \item{...}{Additional arguments passed to the selected test function.}
+
+\item{which}{Name of the factor to compare, such as \code{"treatment"} in
+\code{yield ~ block + treatment}. By default the first factor of the model; a
+message says which one if there are several.}
 }
 \value{
 An S3 object of class \code{mean_separation_result} containing:

@@ -4,18 +4,28 @@
 \alias{test_contrasts}
 \title{Orthogonal Contrast Testing}
 \usage{
-test_contrasts(model, contrast_matrix, validate = TRUE, tol = 1e-08)
+test_contrasts(
+  model,
+  contrast_matrix,
+  validate = TRUE,
+  tol = 1e-08,
+  which = NULL
+)
 }
 \arguments{
 \item{model}{A fitted \code{"aov"} object.}
 
 \item{contrast_matrix}{A numeric matrix where each \strong{row} is one contrast.
 Columns must correspond to treatment levels in the same order as
-\code{levels(treatment_factor)}. Row names are used as contrast labels.}
+\code{levels(treatment_factor)}. Row names are used as contrast labels.
+Columns named after the levels may come in any order.}
 
 \item{validate}{Logical; whether to validate orthogonality (default \code{TRUE}).}
 
 \item{tol}{Tolerance for checking contrast conditions (default \code{1e-8}).}
+
+\item{which}{Name of the factor to compare. By default the first factor of
+the model.}
 }
 \value{
 An S3 object of class \code{contrast_result} containing:

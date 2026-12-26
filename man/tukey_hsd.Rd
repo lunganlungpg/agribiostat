@@ -20,8 +20,9 @@ Either a single integer or a named integer vector.}
 
 \item{alpha}{Significance level (default \code{0.05}).}
 
-\item{which}{Character vector naming the factors to compare. Passed to
-\code{\link[stats:TukeyHSD]{stats::TukeyHSD()}} when \code{model} is an \code{"aov"} object.}
+\item{which}{Name of the model term to compare, such as \code{"variety"} or
+\code{"nitrogen:variety"}. By default the first factor of the model; a message
+says which one if there are several.}
 }
 \value{
 An S3 object of class \code{tukey_result} containing:

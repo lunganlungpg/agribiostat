@@ -744,3 +744,66 @@ test_that("Tukey HSD from means equals TukeyHSD() on the data", {
     expect_equal(res$p_adj, unname(ref[, "p adj"]), tolerance = 1e-5)
   }
 })
+
+# Which factor, which error --------------------------------------------------
+
+blocked <- expand.grid(block = factor(1:4), treatment = c("Control", "Low", "High"))
+blocked$yield <- c(4, 7, 9, 12, 5, 8, 10, 13.2, 6.1, 9, 11, 14)
+
+test_that("the compared factor can be chosen and is named", {
+  fit <- aov(yield ~ block + treatment, data = blocked)
+  expect_message(first <- mean_separation(fit, "tukey"), "levels of `block`")
+  expect_setequal(first$means_with_letters$treatment, 1:4)
+  for (m in c("tukey", "dmrt")) {
+    expect_silent(res <- mean_separation(fit, m, which = "treatment"))
+    expect_equal(res$means_with_letters$treatment, c("High", "Low", "Control"))
+    expect_equal(res$means_with_letters$letters, c("a", "b", "c"))
+  }
+  expect_silent(tukey_hsd(fit, which = "treatment"))
+  expect_error(mean_separation(fit, "dmrt", which = "variety"), "one term of the model")
+  expect_silent(mean_separation(aov(yield ~ treatment, data = blocked), "dmrt"))
+})
+
+test_that("Dunnett's test uses the error of the model with blocks", {
+  fit <- aov(yield ~ block + treatment, data = blocked)
+  res <- mean_separation(fit, "dunnett", control_group = "Control", which = "treatment")$results
+  expect_equal(res$df, 6)
+  expect_equal(res$mse, deviance(fit) / 6)
+  expect_true(all(res$comparisons$p_value < 0.05))
+  # without the blocks nothing is significant
+  alone <- dunnett_test(blocked$yield, blocked$treatment, "Control")
+  expect_equal(alone$df, 9)
+  expect_true(all(alone$comparisons$p_value > 0.05))
+  expect_error(dunnett_test(blocked$yield, blocked$treatment, "Control", mse = 1), "neither")
+})
+
+test_that("Dunnett's test leaves out missing values and unused levels", {
+  y <- c(blocked$yield, NA)
+  g <- factor(c(as.character(blocked$treatment), "Low"),
+              levels = c("Control", "Low", "High", "Not sown"))
+  a <- dunnett_test(y, g, "Control")$comparisons
+  b <- dunnett_test(blocked$yield, blocked$treatment, "Control")$comparisons
+  expect_equal(a$estimate, b$estimate)
+  expect_equal(a$p_value, b$p_value, tolerance = 1e-3)
+})
+
+test_that("Tukey HSD compares combinations of two factors", {
+  d <- expand.grid(rep = 1:3, N = c("N0", "N1"), V = c("V1", "V2"))
+  d$y <- c(1, 2, 3, 6)[interaction(d$N, d$V)] + rep(c(-0.1, 0, 0.1), 4)
+  res <- tukey_hsd(aov(y ~ N * V, data = d), which = "N:V")
+  expect_equal(res$letters, c("N1:V2" = "a", "N0:V2" = "b", "N1:V1" = "c", "N0:V1" = "d"))
+})
+
+test_that("contrast columns are matched by name", {
+  fit <- aov(yield ~ treatment, data = blocked)
+  by_position <- rbind(low_high = c(0, 1, -1))
+  by_name <- cbind(High = -1, Control = 0, Low = 1)
+  rownames(by_name) <- "low_high"
+  expect_equal(test_contrasts(fit, by_name)$contrasts, test_contrasts(fit, by_position)$contrasts)
+})
+
+test_that("plot_means() accepts a dmrt_result", {
+  p <- plot_means(dmrt(c(A = 5, B = 4), mse = 0.1, df = 6, n = 4))
+  expect_s3_class(p, "ggplot")
+  expect_equal(p$data$se, rep(sqrt(0.1 / 4), 2))
+})

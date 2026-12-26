@@ -401,9 +401,16 @@ export_results_table <- function(results_obj,
 
   # Post-hoc / means tables
   mt <- NULL
-  if (inherits(obj, c("dmrt_result", "tukey_result", "tukey_hsd_result",
-                       "dunnett_result", "mean_separation_result"))) {
+  if (is.data.frame(obj)) {
+    mt <- obj
+  } else if (inherits(obj, "dmrt_result")) {
     mt <- obj$means_table
+  } else if (inherits(obj, "mean_separation_result")) {
+    mt <- obj$means_with_letters
+  } else if (inherits(obj, c("tukey_result", "tukey_hsd_result", "dunnett_result"))) {
+    mt <- obj$comparisons
+  } else if (inherits(obj, "contrast_result")) {
+    mt <- obj$contrasts
   }
   if (!is.null(mt) && is.data.frame(mt)) {
     mt_out <- mt
@@ -653,7 +660,7 @@ generate_appendix <- function(data,
     "**Total missing values:** ", n_missing, "  \n\n",
     "### Descriptive Statistics\n\n",
     export_results_table(
-      structure(list(means_table = desc_df), class = "mean_separation_result"),
+      desc_df,
       format = "markdown"
     ),
     "\n"
@@ -704,8 +711,7 @@ generate_appendix <- function(data,
   raw_md <- paste0(
     "## Appendix C: Raw Data (first ", n_show, " rows)\n\n",
     export_results_table(
-      structure(list(means_table = utils::head(data, n_show)),
-                class = "mean_separation_result"),
+      utils::head(data, n_show),
       format = "markdown"
     ),
     "\n"
