@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`plot_qq_gwas()` drew the points in the wrong order:** the smallest p-value
+  stood at the largest expected one. Data without any effect gave a falling
+  curve instead of the diagonal, and real hits appeared at the left edge. The
+  inflation factor lambda was right.
+- `run_basic_gwas()` skipped markers coded -1, 0, 1 without a word (all p-values
+  `NA`). It now says which coding it needs.
+- Chromosomes given as text were sorted 1, 10, 2 in tables and plots.
+- `prepare_qtl_data()` gave the wrong markers to repeated measurements of one
+  individual, and read unknown marker codes as missing without a warning.
+
 - **`align_sequences()` did not align anything when the package msa was
   missing**, said nothing, and called the result "clustal". Sequences without
   their first two bases then looked unrelated. It now warns and says "none".

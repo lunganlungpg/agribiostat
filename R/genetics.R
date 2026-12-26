@@ -1091,6 +1091,10 @@ prepare_qtl_data <- function(phenotypes, marker_genotypes,
 
   if (is.character(marker_mat)) {
     coding         <- c("A" = 2L, "H" = 1L, "B" = 0L)
+    unknown <- setdiff(unique(as.vector(marker_mat)), c(names(coding), NA, "-", "", "NA"))
+    if (length(unknown) > 0L)
+      rlang::warn(paste0("Marker codes other than A, H and B are read as missing: ",
+                         paste(utils::head(unknown, 5L), collapse = ", ")))
     marker_mat_num <- matrix(
       coding[marker_mat],
       nrow      = n_ind,
@@ -1106,26 +1110,30 @@ prepare_qtl_data <- function(phenotypes, marker_genotypes,
   }
 
   if (id_col %in% names(phenotypes) && !is.null(rownames(marker_mat))) {
-    common_ids <- intersect(phenotypes[[id_col]], rownames(marker_mat))
+    ids        <- as.character(phenotypes[[id_col]])
+    common_ids <- intersect(ids, rownames(marker_mat))
     if (length(common_ids) == 0L)
       rlang::abort(
         "No matching IDs between `phenotypes` and `marker_genotypes`."
       )
-    pheno_aligned  <- phenotypes[phenotypes[[id_col]] %in% common_ids, ,
-                                 drop = FALSE]
-    marker_aligned <- marker_mat[common_ids, , drop = FALSE]
+    # One marker row for each phenotype row, also when an individual was
+    # measured more than once
+    pheno_aligned  <- phenotypes[ids %in% common_ids, , drop = FALSE]
+    marker_aligned <- marker_mat[ids[ids %in% common_ids], , drop = FALSE]
+    individuals    <- marker_mat[common_ids, , drop = FALSE]
   } else {
     pheno_aligned  <- phenotypes
     marker_aligned <- marker_mat
+    individuals    <- marker_mat
   }
 
-  miss_rate  <- apply(marker_aligned, 2, function(x) mean(is.na(x)))
+  miss_rate  <- apply(individuals, 2, function(x) mean(is.na(x)))
   # Genotypes count one allele (0, 1, 2)
-  allele_freq <- colMeans(marker_aligned, na.rm = TRUE) / 2
+  allele_freq <- colMeans(individuals, na.rm = TRUE) / 2
   minor_freq  <- pmin(allele_freq, 1 - allele_freq)
   minor_freq[is.nan(minor_freq)] <- NA_real_
 
-  mono <- apply(marker_aligned, 2,
+  mono <- apply(individuals, 2,
                 function(x) length(unique(x[!is.na(x)])) <= 1L)
 
   qc <- data.frame(
@@ -1149,7 +1157,7 @@ prepare_qtl_data <- function(phenotypes, marker_genotypes,
     phenotypes    = pheno_aligned,
     genotypes     = marker_aligned,
     map_info      = map_info,
-    n_individuals = nrow(marker_aligned),
+    n_individuals = nrow(individuals),
     n_markers     = ncol(marker_aligned),
     qc_report     = qc
   )
@@ -1189,7 +1197,7 @@ plot_qtl_map <- function(scan_result, threshold = 3.0,
   .validate_data_frame(scan_result, "scan_result")
   .check_column_exists(scan_result, c("chr", "pos", "lod"), "scan_result")
 
-  scan_result$chr <- as.factor(scan_result$chr)
+  scan_result$chr <- .chromosome_factor(scan_result$chr)
   chr_levels      <- levels(scan_result$chr)
 
   chrom_max    <- tapply(scan_result$pos, scan_result$chr, max)
@@ -1224,6 +1232,17 @@ plot_qtl_map <- function(scan_result, threshold = 3.0,
 # ============================================================================
 # Step 31: GWAS Pipeline
 # ============================================================================
+
+#' Chromosomes as a factor in their natural order: 1, 2, ..., 10, then X, Y, ...
+#' A factor keeps the order that it has.
+#' @noRd
+.chromosome_factor <- function(x) {
+  if (is.factor(x)) return(droplevels(x))
+  labels <- unique(as.character(x[!is.na(x)]))
+  number <- suppressWarnings(as.numeric(sub("^(chr|chromosome)[ _]*", "", labels,
+                                            ignore.case = TRUE)))
+  factor(x, levels = labels[order(is.na(number), number, labels)])
+}
 
 #' Run a Basic GWAS (Genome-Wide Association Study)
 #'
@@ -1289,6 +1308,12 @@ run_basic_gwas <- function(phenotype, marker_genotypes,
     marker_genotypes <- as.matrix(marker_genotypes)
   if (length(phenotype) != nrow(marker_genotypes))
     rlang::abort("`phenotype` length must equal `nrow(marker_genotypes)`.")
+  if (!is.numeric(marker_genotypes) ||
+      any(marker_genotypes < 0 | marker_genotypes > 2, na.rm = TRUE))
+    rlang::abort(paste0(
+      "`marker_genotypes` must hold the number of copies of one allele, 0 to 2. ",
+      "Markers coded -1, 0, 1 need `+ 1`; letters A, H, B need prepare_qtl_data()."
+    ))
 
   trait_type <- match.arg(trait_type, c("quantitative", "binary"))
 
@@ -1370,7 +1395,7 @@ run_basic_gwas <- function(phenotype, marker_genotypes,
   res_df <- do.call(rbind, results)
   res_df <- merge(res_df, marker_positions, by = "marker",
                   all.x = TRUE, sort = FALSE)
-  res_df <- res_df[order(res_df$chromosome, res_df$position), ]
+  res_df <- res_df[order(.chromosome_factor(res_df$chromosome), res_df$position), ]
   res_df$neg_log10_p <- -log10(res_df$p_value)
 
   col_order <- c("marker", "chromosome", "position",
@@ -1461,7 +1486,7 @@ plot_manhattan <- function(x, threshold = NULL, suggestive = NULL,
     return(ggplot2::ggplot() + ggplot2::labs(title = title))
   }
 
-  res$chromosome <- as.factor(res$chromosome)
+  res$chromosome <- .chromosome_factor(res$chromosome)
   chr_levels     <- levels(res$chromosome)
 
   chrom_max    <- tapply(res$position, res$chromosome, max)
@@ -1545,7 +1570,8 @@ plot_qq_gwas <- function(x, title = "Q-Q Plot", conf_band = TRUE) {
   }
 
   n   <- length(pvals)
-  obs <- sort(-log10(pvals))
+  # Smallest p-value first in both: rank i of n is expected at ppoints(n)[i]
+  obs <- -log10(sort(pvals))
   exp <- -log10(stats::ppoints(n))
 
   chi2_obs <- stats::qchisq(pvals, df = 1L, lower.tail = FALSE)
@@ -1571,9 +1597,7 @@ plot_qq_gwas <- function(x, title = "Q-Q Plot", conf_band = TRUE) {
   if (conf_band && n >= 2L) {
     upper <- -log10(stats::qbeta(0.025, seq_len(n), n - seq_len(n) + 1))
     lower <- -log10(stats::qbeta(0.975, seq_len(n), n - seq_len(n) + 1))
-    band_df <- data.frame(expected = exp,
-                          lower    = sort(lower),
-                          upper    = sort(upper))
+    band_df <- data.frame(expected = exp, lower = lower, upper = upper)
     p <- p + ggplot2::geom_ribbon(
       data = band_df,
       ggplot2::aes(x = .data$expected,

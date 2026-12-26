@@ -687,3 +687,63 @@ test_that("prepare_qtl_data() reports the frequency of the rarer allele", {
   qtl <- prepare_qtl_data(data.frame(id = rownames(markers), y = 1:5), markers)
   expect_equal(unname(qtl$qc_report$minor_af), c(0.3, 0.125, 0.5))
 })
+
+# ============================================================================
+# Genome scans: order of the points, order of the chromosomes, marker codes
+# ============================================================================
+
+test_that("plot_qq_gwas: the smallest p-value meets the smallest expected one", {
+  set.seed(1)
+  p <- stats::runif(500)
+  d <- plot_qq_gwas(p)$data
+  expect_equal(d$observed, -log10(sort(p)))
+  expect_equal(d$expected, -log10(stats::ppoints(500)))
+  # Without any effect the points lie on the diagonal
+  expect_gt(stats::cor(d$observed, d$expected), 0.98)
+  expect_lt(abs(stats::coef(stats::lm(observed ~ expected, d))[[2]] - 1), 0.15)
+})
+
+test_that("plot_qq_gwas: the band encloses the diagonal at every point", {
+  set.seed(2)
+  g    <- plot_qq_gwas(stats::runif(200))
+  band <- Filter(function(l) inherits(l$geom, "GeomRibbon"), g$layers)[[1]]$data
+  expect_true(all(band$lower < band$expected & band$expected < band$upper))
+})
+
+test_that("run_basic_gwas: finds the marker, and sorts chromosomes 1, 2, 10, X", {
+  set.seed(1)
+  g <- matrix(sample(0:2, 500, TRUE), 100, dimnames = list(NULL, paste0("m", 1:5)))
+  y <- 2 * g[, 1] + stats::rnorm(100)
+  map <- data.frame(marker = paste0("m", 1:5), chromosome = c("10", "2", "1", "X", "2"),
+                    position = c(1, 2, 3, 4, 1))
+  r <- run_basic_gwas(y, g, map)
+  expect_equal(r$results$chromosome, c("1", "2", "2", "10", "X"))
+  expect_equal(levels(plot_manhattan(r)$data$chromosome), c("1", "2", "10", "X"))
+  expect_equal(r$results$marker[which.min(r$results$p_value)], "m1")
+  expect_equal(r$results$p_value[r$results$marker == "m1"],
+               summary(stats::lm(y ~ g[, 1]))$coefficients[2, 4])
+  expect_equal(levels(.chromosome_factor(c("chr10", "chrX", "chr9"))), c("chr9", "chr10", "chrX"))
+  expect_equal(levels(.chromosome_factor(factor(c("B", "A"), levels = c("B", "A")))), c("B", "A"))
+})
+
+test_that("run_basic_gwas: markers coded -1, 0, 1 are refused, not skipped", {
+  g <- matrix(sample(-1:1, 300, TRUE), 100)
+  expect_error(run_basic_gwas(stats::rnorm(100), g), "0 to 2")
+  expect_equal(run_basic_gwas(stats::rnorm(100), g + 1)$n_markers_tested, 3L)
+})
+
+test_that("prepare_qtl_data: repeated measurements get the markers of their individual", {
+  m <- matrix(c(0, 1, 2, 2, 1, 0), 3, dimnames = list(c("7", "8", "9"), c("m1", "m2")))
+  ph <- data.frame(id = c(9, 7, 9, 5, 8), yield = c(9.1, 7.1, 9.2, 5.1, 8.1))
+  r  <- prepare_qtl_data(ph, m)
+  expect_equal(r$phenotypes$yield, c(9.1, 7.1, 9.2, 8.1))
+  expect_equal(unname(r$genotypes[, "m1"]), c(2, 0, 2, 1))
+  expect_equal(r$n_individuals, 3L)
+  expect_equal(r$qc_report$minor_af, c(0.5, 0.5))   # each individual counts once
+})
+
+test_that("prepare_qtl_data: names marker codes that it does not know", {
+  m <- matrix(c("A", "a", "H", "B", "-", NA), 3, dimnames = list(1:3, c("m1", "m2")))
+  expect_warning(r <- prepare_qtl_data(data.frame(id = 1:3), m), "missing: a$")
+  expect_equal(unname(r$genotypes[, "m1"]), c(2, NA, 1))
+})
