@@ -35,9 +35,9 @@ d <- design_split_plot(c("I+", "I-"), c("V1", "V2", "V3"),
 str(get_error_structure(d))
 #> List of 2
 #>  $ whole_plot_error:List of 2
-#>   ..$ df         : int 4
+#>   ..$ df         : int 3
 #>   ..$ description: chr "Error(block:whole_plot_factor)"
 #>  $ sub_plot_error  :List of 2
-#>   ..$ df         : int 16
+#>   ..$ df         : int 12
 #>   ..$ description: chr "Error(whole_plot_id:sub_plot_factor)"
 ```

@@ -35,5 +35,5 @@ d <- design_split_plot(
 )
 compute_error_terms(d)
 #> whole_plot_error   sub_plot_error 
-#>                4               16 
+#>                3               12 
 ```

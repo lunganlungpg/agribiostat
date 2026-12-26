@@ -106,11 +106,11 @@ mt$references
 ``` r
 
 cat(export_results_table(aov_result, format = "markdown"))
-#> | Source      | Df | SS    | MS     | F value | p value  | Sig. |
-#> | ----------- | -- | ----- | ------ | ------- | -------- | ---- |
-#> | treatment   |  3 | 5.284 | 1.7610 | 8.675   | 0.002473 | **   |
-#> | block       |  4 | 1.480 | 0.3699 | 1.822   | 0.189500 | ns   |
-#> | Residuals   | 12 | 2.437 | 0.2030 | NA      | NA       |      |
+#> | Source    | Df | SS    | MS     | F value | p value  | Sig. |
+#> | --------- | -- | ----- | ------ | ------- | -------- | ---- |
+#> | treatment |  3 | 5.284 | 1.7610 | 8.675   | 0.002473 | **   |
+#> | block     |  4 | 1.480 | 0.3699 | 1.822   | 0.189500 | ns   |
+#> | Residuals | 12 | 2.437 | 0.2030 | NA      | NA       |      |
 ```
 
 ### 3.2 Means & Letter Groups
@@ -149,9 +149,9 @@ cat(export_results_table(aov_result, format = "latex"))
 #> \hline
 #> Source & Df & SS & MS & F value & p value & Sig. \\
 #> \hline
-#> treatment   &  3 & 5.284 & 1.7610 & 8.675 & 0.002473 & ** \\
-#> block       &  4 & 1.480 & 0.3699 & 1.822 & 0.189500 & ns \\
-#> Residuals   & 12 & 2.437 & 0.2030 & NA & NA &  \\
+#> treatment &  3 & 5.284 & 1.7610 & 8.675 & 0.002473 & ** \\
+#> block &  4 & 1.480 & 0.3699 & 1.822 & 0.189500 & ns \\
+#> Residuals & 12 & 2.437 & 0.2030 & NA & NA &  \\
 #> \hline
 #> \end{tabular}
 ```
@@ -384,11 +384,11 @@ cat(filled_results)
 #> 
 #> The ANOVA revealed significant differences among treatments for grain yield (Table 1).
 #> 
-#> | Source      | Df | SS    | MS     | F value | p value  | Sig. |
-#> | ----------- | -- | ----- | ------ | ------- | -------- | ---- |
-#> | treatment   |  3 | 5.284 | 1.7610 | 8.675   | 0.002473 | **   |
-#> | block       |  4 | 1.480 | 0.3699 | 1.822   | 0.189500 | ns   |
-#> | Residuals   | 12 | 2.437 | 0.2030 | NA      | NA       |      |
+#> | Source    | Df | SS    | MS     | F value | p value  | Sig. |
+#> | --------- | -- | ----- | ------ | ------- | -------- | ---- |
+#> | treatment |  3 | 5.284 | 1.7610 | 8.675   | 0.002473 | **   |
+#> | block     |  4 | 1.480 | 0.3699 | 1.822   | 0.189500 | ns   |
+#> | Residuals | 12 | 2.437 | 0.2030 | NA      | NA       |      |
 #> 
 #> ### 4.2 Mean Separation
 #> 

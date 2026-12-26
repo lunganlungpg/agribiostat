@@ -125,10 +125,10 @@ to p-value columns where applicable.</p></dd>
 <span class="r-in"><span><span class="va">dat</span><span class="op">$</span><span class="va">yield</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="analyze_design.html">analyze_design</a></span><span class="op">(</span><span class="va">d</span>, response <span class="op">=</span> <span class="st">"yield"</span>, data <span class="op">=</span> <span class="va">dat</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">export_results_table</span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Source      | Df | SS    | MS    | F value | p value | Sig. |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | ----------- | -- | ----- | ----- | ------- | ------- | ---- |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | treatment   |  2 |  3.41 | 1.705 | 1.604   | 0.2414  | ns   |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Residuals   | 12 | 12.76 | 1.063 | NA      | NA      |      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Source    | Df | SS    | MS    | F value | p value | Sig. |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | --------- | -- | ----- | ----- | ------- | ------- | ---- |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | treatment |  2 |  3.41 | 1.705 | 1.604   | 0.2414  | ns   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Residuals | 12 | 12.76 | 1.063 | NA      | NA      |      |</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

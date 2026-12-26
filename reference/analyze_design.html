@@ -80,18 +80,20 @@ columns (must include <code>plot_id</code> to join with <code>design$layout</cod
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>c("agristat_aov", "aov")</code> or
-<code>c("agristat_aov", "lmerMod")</code> (for split-plot designs), depending on
+<code>c("agristat_aov", "lmerMod")</code> (for split and strip plots), depending on
 the design type.  The object carries a <code>design</code> attribute with the
 original <code>field_design</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<table class="table table"><tr><td>Design</td><td>Model</td><td>Function</td></tr><tr><td>CRD</td><td><code>response ~ treatment</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>RCBD</td><td><code>response ~ treatment + block</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>Factorial</td><td><code>response ~ A * B * ...</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>Split-plot</td><td>mixed model</td><td><code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lme4::lmer()</a></code></td></tr><tr><td>Latin Square</td><td><code>response ~ row + column + treatment</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr></table></div>
+<table class="table table"><tr><td>Design</td><td>Model</td><td>Function</td></tr><tr><td>CRD</td><td><code>response ~ treatment</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>RCBD</td><td><code>response ~ treatment + block</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>Factorial</td><td><code>response ~ A * B * ...</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr><tr><td>Split-plot</td><td>`response ~ block + A * B + (1</td><td>whole plot)`</td></tr><tr><td>Split-split-plot</td><td>`response ~ block + A * B * C + (1</td><td>whole plot) + (1</td></tr><tr><td>Strip-plot</td><td>`response ~ block + A * B + (1</td><td>block:A) + (1</td></tr><tr><td>Latin Square</td><td><code>response ~ row + column + treatment</code></td><td><code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">stats::aov()</a></code></td></tr></table><p><code>lmer()</code> reports F values without p-values. The classical table with one error
+term for each plot size, and p-values, comes from <code><a href="anova_table.html">anova_table()</a></code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="design_crd.html">design_crd()</a></code>, <code><a href="design_rcbd.html">design_rcbd()</a></code>, <code><a href="design_factorial.html">design_factorial()</a></code>,
-<code><a href="plot_anova_diagnostics.html">plot_anova_diagnostics()</a></code></p></div>
+<code><a href="anova_table.html">anova_table()</a></code>, <code><a href="plot_anova_diagnostics.html">plot_anova_diagnostics()</a></code></p></div>
     </div>
 
     <div class="section level2">

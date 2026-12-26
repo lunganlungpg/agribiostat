@@ -39,6 +39,6 @@ df$yield <- stats::rnorm(nrow(df), 10)
 m  <- analyze_design(d, response = "yield", data = df)
 extract_variance_components(m$model)
 #>          source  variance
-#> 1 whole_plot_id 0.6021118
+#> 1 whole_plot_id 1.0520923
 #> 2      residual 0.4980945
 ```

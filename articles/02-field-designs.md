@@ -218,7 +218,7 @@ print(d_sp)
 
 compute_error_terms(d_sp)
 #> whole_plot_error   sub_plot_error 
-#>                4               16
+#>                3               12
 ```
 
 ``` r
@@ -238,39 +238,70 @@ result_sp <- analyze_design(d_sp, response = "yield", data = df_sp)
 summary(result_sp)
 #> agristat ANOVA Summary -- Design: split_plot
 #> Linear mixed model fit by REML ['lmerMod']
-#> Formula: yield ~ whole_plot_level * sub_plot_level + (1 | whole_plot_id)
+#> Formula: 
+#> yield ~ block + whole_plot_level * sub_plot_level + (1 | whole_plot_id)
 #>    Data: data
 #> 
-#> REML criterion at convergence: 24.4
+#> REML criterion at convergence: 27.7
 #> 
 #> Scaled residuals: 
 #>      Min       1Q   Median       3Q      Max 
-#> -1.97923 -0.62829 -0.00118  0.28380  1.75417 
+#> -1.81075 -0.53903 -0.06656  0.47018  1.54503 
 #> 
 #> Random effects:
 #>  Groups        Name        Variance Std.Dev.
 #>  whole_plot_id (Intercept) 0.0000   0.0000  
-#>  Residual                  0.1428   0.3779  
+#>  Residual                  0.1633   0.4041  
 #> Number of obs: 24, groups:  whole_plot_id, 8
 #> 
 #> Fixed effects:
 #>                                                Estimate Std. Error t value
-#> (Intercept)                                     10.3402     0.1890  54.718
-#> whole_plot_levelIrrigation-On                    1.9301     0.2672   7.222
-#> sub_plot_levelV2                                 0.5672     0.2672   2.122
-#> sub_plot_levelV3                                 1.0243     0.2672   3.833
-#> whole_plot_levelIrrigation-On:sub_plot_levelV2   0.5469     0.3779   1.447
-#> whole_plot_levelIrrigation-On:sub_plot_levelV3   0.5172     0.3779   1.368
+#> (Intercept)                                    10.38432    0.24747  41.963
+#> block2                                         -0.06041    0.23331  -0.259
+#> block3                                         -0.15201    0.23331  -0.652
+#> block4                                          0.03598    0.23331   0.154
+#> whole_plot_levelIrrigation-On                   1.93008    0.28575   6.754
+#> sub_plot_levelV2                                0.56721    0.28575   1.985
+#> sub_plot_levelV3                                1.02426    0.28575   3.584
+#> whole_plot_levelIrrigation-On:sub_plot_levelV2  0.54686    0.40411   1.353
+#> whole_plot_levelIrrigation-On:sub_plot_levelV3  0.51718    0.40411   1.280
 #> 
 #> Correlation of Fixed Effects:
-#>             (Intr) wh__I-O sb__V2 sb__V3 w__I-O:__V2
-#> whl_plt_I-O -0.707                                  
-#> sb_plt_lvV2 -0.707  0.500                           
-#> sb_plt_lvV3 -0.707  0.500   0.500                   
-#> w__I-O:__V2  0.500 -0.707  -0.707 -0.354            
-#> w__I-O:__V3  0.500 -0.707  -0.354 -0.707  0.500     
+#>             (Intr) block2 block3 block4 wh__I-O sb__V2 sb__V3 w__I-O:__V2
+#> block2      -0.471                                                       
+#> block3      -0.471  0.500                                                
+#> block4      -0.471  0.500  0.500                                         
+#> whl_plt_I-O -0.577  0.000  0.000  0.000                                  
+#> sb_plt_lvV2 -0.577  0.000  0.000  0.000  0.500                           
+#> sb_plt_lvV3 -0.577  0.000  0.000  0.000  0.500   0.500                   
+#> w__I-O:__V2  0.408  0.000  0.000  0.000 -0.707  -0.707 -0.354            
+#> w__I-O:__V3  0.408  0.000  0.000  0.000 -0.707  -0.354 -0.707  0.500     
 #> optimizer (nloptwrap) convergence code: 0 (OK)
 #> boundary (singular) fit: see help('isSingular')
+```
+
+The classical table has one error line for each plot size. The
+whole-plot factor is tested against the variation between whole plots,
+the sub-plot factor and the interaction against the variation within
+them:
+
+``` r
+
+anova_table(result_sp)
+#>                            Source Df          SS          MS      F value
+#> 1                           block  3  0.12161458  0.04053819           NA
+#> 2                whole_plot_level  1 31.32064309 31.32064309 2019.2269394
+#> 3             Error (whole plots)  3  0.04653362  0.01551121           NA
+#> 4                  sub_plot_level  2  6.79451219  3.39725609   16.9647037
+#> 5 whole_plot_level:sub_plot_level  2  0.37827280  0.18913640    0.9444807
+#> 6               Error (sub-plots) 12  2.40305246  0.20025437           NA
+#>        p value
+#> 1           NA
+#> 2 2.426159e-05
+#> 3           NA
+#> 4 3.180844e-04
+#> 5 4.159765e-01
+#> 6           NA
 ```
 
 ------------------------------------------------------------------------
@@ -339,10 +370,10 @@ es_sp <- get_error_structure(d_sp)
 str(es_sp)
 #> List of 2
 #>  $ whole_plot_error:List of 2
-#>   ..$ df         : int 4
+#>   ..$ df         : int 3
 #>   ..$ description: chr "Error(block:whole_plot_factor)"
 #>  $ sub_plot_error  :List of 2
-#>   ..$ df         : int 16
+#>   ..$ df         : int 12
 #>   ..$ description: chr "Error(whole_plot_id:sub_plot_factor)"
 ```
 
@@ -368,7 +399,7 @@ print(d_strip)
 get_error_structure(d_strip)
 #> $row_error
 #> $row_error$df
-#> [1] 6
+#> [1] 4
 #> 
 #> $row_error$description
 #> [1] "Error for row factor"
@@ -376,7 +407,7 @@ get_error_structure(d_strip)
 #> 
 #> $col_error
 #> $col_error$df
-#> [1] 6
+#> [1] 4
 #> 
 #> $col_error$description
 #> [1] "Error for column factor"
@@ -384,7 +415,7 @@ get_error_structure(d_strip)
 #> 
 #> $interaction_error
 #> $interaction_error$df
-#> [1] 12
+#> [1] 8
 #> 
 #> $interaction_error$description
 #> [1] "Error for row x col interaction"
@@ -419,9 +450,9 @@ names(d_ssp$error_structure)
 | [`design_crd()`](https://lunganlungpg.github.io/agribiostat/reference/design_crd.md) | CRD | `aov(y ~ treatment)` |
 | [`design_rcbd()`](https://lunganlungpg.github.io/agribiostat/reference/design_rcbd.md) | RCBD | `aov(y ~ treatment + block)` |
 | [`design_factorial()`](https://lunganlungpg.github.io/agribiostat/reference/design_factorial.md) | Factorial | `aov(y ~ A * B * ...)` |
-| [`design_split_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_split_plot.md) | Split-plot | `lmer(y ~ A * B + (1|wp))` |
-| [`design_split_split_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_split_split_plot.md) | Split-split-plot | `lmer(...)` |
-| [`design_strip_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_strip_plot.md) | Strip-plot | `aov(y ~ block + A + B + A:B)` |
+| [`design_split_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_split_plot.md) | Split-plot | `lmer(y ~ block + A * B + (1|wp))` |
+| [`design_split_split_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_split_split_plot.md) | Split-split-plot | `lmer(y ~ block + A * B * C + (1|wp) + (1|wp:B))` |
+| [`design_strip_plot()`](https://lunganlungpg.github.io/agribiostat/reference/design_strip_plot.md) | Strip-plot | `lmer(y ~ block + A * B + (1|block:A) + (1|block:B))` |
 | [`design_latin_square()`](https://lunganlungpg.github.io/agribiostat/reference/design_latin_square.md) | Latin Square | `aov(y ~ row + column + treatment)` |
 
 All designs use

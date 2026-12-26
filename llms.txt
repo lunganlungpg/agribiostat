@@ -337,6 +337,8 @@ designs.
   : Generate an Augmented Field Design
 - [`analyze_design()`](https://lunganlungpg.github.io/agribiostat/reference/analyze_design.md)
   : Analyse an Experimental Design
+- [`anova_table()`](https://lunganlungpg.github.io/agribiostat/reference/anova_table.md)
+  : ANOVA Table with the Right Error Term for Each Factor
 - [`compute_error_terms()`](https://lunganlungpg.github.io/agribiostat/reference/compute_error_terms.md)
   : Compute Error Term Degrees of Freedom for a Design
 - [`get_error_structure()`](https://lunganlungpg.github.io/agribiostat/reference/get_error_structure.md)

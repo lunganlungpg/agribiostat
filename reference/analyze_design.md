@@ -29,7 +29,7 @@ analyze_design(design, response, data)
 ## Value
 
 An S3 object of class `c("agristat_aov", "aov")` or
-`c("agristat_aov", "lmerMod")` (for split-plot designs), depending on
+`c("agristat_aov", "lmerMod")` (for split and strip plots), depending on
 the design type. The object carries a `design` attribute with the
 original `field_design`.
 
@@ -41,14 +41,21 @@ original `field_design`.
 | CRD | `response ~ treatment` | [`stats::aov()`](https://rdrr.io/r/stats/aov.html) |
 | RCBD | `response ~ treatment + block` | [`stats::aov()`](https://rdrr.io/r/stats/aov.html) |
 | Factorial | `response ~ A * B * ...` | [`stats::aov()`](https://rdrr.io/r/stats/aov.html) |
-| Split-plot | mixed model | [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) |
+| Split-plot | \`response ~ block + A \* B + (1 | whole plot)\` |
+| Split-split-plot | \`response ~ block + A \* B \* C + (1 | whole plot) + (1 |
+| Strip-plot | \`response ~ block + A \* B + (1 | block:A) + (1 |
 | Latin Square | `response ~ row + column + treatment` | [`stats::aov()`](https://rdrr.io/r/stats/aov.html) |
+
+`lmer()` reports F values without p-values. The classical table with one
+error term for each plot size, and p-values, comes from
+[`anova_table()`](https://lunganlungpg.github.io/agribiostat/reference/anova_table.md).
 
 ## See also
 
 [`design_crd()`](https://lunganlungpg.github.io/agribiostat/reference/design_crd.md),
 [`design_rcbd()`](https://lunganlungpg.github.io/agribiostat/reference/design_rcbd.md),
 [`design_factorial()`](https://lunganlungpg.github.io/agribiostat/reference/design_factorial.md),
+[`anova_table()`](https://lunganlungpg.github.io/agribiostat/reference/anova_table.md),
 [`plot_anova_diagnostics()`](https://lunganlungpg.github.io/agribiostat/reference/plot_anova_diagnostics.md)
 
 ## Examples

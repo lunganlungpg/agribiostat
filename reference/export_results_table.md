@@ -77,8 +77,8 @@ dat <- d$layout
 dat$yield <- rnorm(nrow(dat), mean = 4)
 res <- analyze_design(d, response = "yield", data = dat)
 cat(export_results_table(res))
-#> | Source      | Df | SS    | MS    | F value | p value | Sig. |
-#> | ----------- | -- | ----- | ----- | ------- | ------- | ---- |
-#> | treatment   |  2 |  3.41 | 1.705 | 1.604   | 0.2414  | ns   |
-#> | Residuals   | 12 | 12.76 | 1.063 | NA      | NA      |      |
+#> | Source    | Df | SS    | MS    | F value | p value | Sig. |
+#> | --------- | -- | ----- | ----- | ------- | ------- | ---- |
+#> | treatment |  2 |  3.41 | 1.705 | 1.604   | 0.2414  | ns   |
+#> | Residuals | 12 | 12.76 | 1.063 | NA      | NA      |      |
 ```
