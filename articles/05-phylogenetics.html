@@ -127,12 +127,12 @@ outgroup</li>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">seqs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_fasta.html">read_fasta</a></span><span class="op">(</span><span class="va">tmp_fasta</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">seqs</span><span class="op">)</span></span>
-<span><span class="co">#&gt; FASTA Sequences (file248e3d3ce509.fasta)</span></span>
+<span><span class="co">#&gt; FASTA Sequences (file2505113a72e0.fasta)</span></span>
 <span><span class="co">#&gt;   5 sequence(s)  |  type: nucleotide</span></span>
 <span><span class="co">#&gt;   Lengths: 40, 40, 40, 40, 40</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">seqs</span><span class="op">)</span></span>
 <span><span class="co">#&gt; FASTA Sequences Summary</span></span>
-<span><span class="co">#&gt;   File   : /tmp/RtmpUOVzNR/file248e3d3ce509.fasta</span></span>
+<span><span class="co">#&gt;   File   : /tmp/RtmpymtCYS/file2505113a72e0.fasta</span></span>
 <span><span class="co">#&gt;   Type   : nucleotide</span></span>
 <span><span class="co">#&gt;   Seqs   : 5</span></span>
 <span><span class="co">#&gt;   Length : 40 - 40 (mean 40.0)</span></span>
@@ -167,7 +167,8 @@ sequences</li>
 <h2 id="step-2-multiple-sequence-alignment">Step 2: Multiple sequence alignment<a class="anchor" aria-label="anchor" href="#step-2-multiple-sequence-alignment"></a>
 </h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Falls back to gap-padding when msa package is unavailable</span></span>
+<code class="sourceCode R"><span><span class="co"># Needs the package msa. Without it, sequences of different length are only</span></span>
+<span><span class="co"># filled up with gaps, with a warning, and must not be used for a tree.</span></span>
 <span><span class="va">aln</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/align_sequences.html">align_sequences</a></span><span class="op">(</span><span class="va">seqs</span>, method <span class="op">=</span> <span class="st">"clustal"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; using Gonnet</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">aln</span><span class="op">)</span></span>
@@ -327,7 +328,7 @@ sequences</li>
 <span><span class="co"># Show first 10 lines of the NEXUS file</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">nex_file</span>, warn <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; #NEXUS</span></span>
-<span><span class="co">#&gt; [R-package APE, Sat Dec 26 14:58:29 2026]</span></span>
+<span><span class="co">#&gt; [R-package APE, Sat Dec 26 15:11:58 2026]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; BEGIN TAXA;</span></span>
 <span><span class="co">#&gt;  DIMENSIONS NTAX = 5;</span></span>

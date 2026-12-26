@@ -1,7 +1,9 @@
 # Align Multiple Sequences
 
 Performs multiple sequence alignment using ClustalOmega or MUSCLE via
-the **msa** package when available, otherwise pads to maximum length.
+the **msa** package when available. Without it nothing is aligned:
+sequences of one length are used as they are, shorter ones get gaps at
+the end, with a warning.
 
 ## Usage
 
@@ -40,7 +42,7 @@ S3 object of class `aligned_sequences`:
 
 - method:
 
-  Alignment method.
+  Alignment method; begins with `"none"` if nothing was aligned.
 
 - stats:
 
