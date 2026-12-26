@@ -108,7 +108,7 @@ print(result)
 #>  treatment mean letters
 #>          C 14.8       a
 #>          A 12.5       b
-#>          D 11.0       b
+#>          D 11.0      bc
 #>          B 10.2       c
 #> 
 #> Critical Ranges:
@@ -117,13 +117,13 @@ print(result)
 summary(result)
 #> Duncan's Multiple Range Test - Summary
 #> =============================================
-#> DMRT (alpha = 0.05) groupings: C(a) A(b) D(b) B(c) 
+#> DMRT (alpha = 0.05) groupings: C(a) A(b) D(bc) B(c) 
 #> 
 #> Means Table:
 #>  treatment mean letters
 #>          C 14.8       a
 #>          A 12.5       b
-#>          D 11.0       b
+#>          D 11.0      bc
 #>          B 10.2       c
 #> 
 #> Critical Ranges:
@@ -143,7 +143,7 @@ print(result2)
 #>  treatment mean letters
 #>          C 14.8       a
 #>          A 12.5       b
-#>          D 11.0       b
+#>          D 11.0      bc
 #>          B 10.2       c
 #> 
 #> Critical Ranges:

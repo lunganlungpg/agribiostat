@@ -138,7 +138,7 @@ print(res_tukey)
 #> Means with significance letters:
 #>  treatment     mean letters
 #>          C 4.898875       a
-#>          A 4.337276       a
+#>          A 4.337276      ab
 #>          D 4.245515       b
 #>          B 3.761224       b
 #> 
@@ -178,7 +178,7 @@ cat("\nTukey letters:\n")
 print(res_tukey$means_with_letters[, c("treatment", "mean", "letters")])
 #>   treatment     mean letters
 #> 1         C 4.898875       a
-#> 2         A 4.337276       a
+#> 2         A 4.337276      ab
 #> 3         D 4.245515       b
 #> 4         B 3.761224       b
 ```
@@ -349,7 +349,7 @@ res_uneq  <- mean_separation(fit_uneq, method = "dmrt")
 print(res_uneq$means_with_letters)
 #>   treatment     mean letters
 #> 1         C 12.35409       a
-#> 2         B 11.66019       a
+#> 2         B 11.66019      ab
 #> 3         A 10.13206       b
 ```
 
@@ -384,18 +384,18 @@ sessionInfo()
 #> [1] agristat_1.0.1
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] gtable_0.3.6       jsonlite_2.0.0     dplyr_1.2.1        compiler_4.6.2    
+#>  [1] gtable_0.3.6       jsonlite_2.1.0     dplyr_1.2.1        compiler_4.6.2    
 #>  [5] tidyselect_1.2.1   jquerylib_0.1.4    systemfonts_1.3.6  scales_1.4.0      
 #>  [9] textshaping_1.1.0  yaml_2.3.12        fastmap_1.2.0      readr_2.2.0       
 #> [13] ggplot2_4.0.5      R6_2.6.1           labeling_0.4.3     generics_0.1.4    
-#> [17] Formula_1.2-6      knitr_1.52         htmlwidgets_1.6.4  tibble_3.3.1      
+#> [17] Formula_1.2-6      knitr_1.53         htmlwidgets_1.6.4  tibble_3.3.1      
 #> [21] car_3.1-5          desc_1.4.3         tzdb_0.5.0         bslib_0.12.0      
 #> [25] pillar_1.11.1      RColorBrewer_1.1-3 rlang_1.3.0        cachem_1.1.0      
-#> [29] xfun_0.63          fs_2.1.0           sass_0.5.0         S7_1.0.1          
+#> [29] xfun_0.64          fs_2.1.0           sass_0.5.0         S7_1.0.1          
 #> [33] otel_0.3.0         cli_3.6.6          withr_3.0.3        pkgdown_2.2.1     
 #> [37] magrittr_2.0.5     digest_0.6.39      grid_4.6.2         mvtnorm_1.5-0     
 #> [41] hms_1.1.4          lifecycle_1.0.5    vctrs_0.7.4        evaluate_1.0.5    
 #> [45] glue_1.8.1         farver_2.1.2       ragg_1.6.0         abind_1.4-8       
-#> [49] carData_3.0-6      rmarkdown_2.32     pkgconfig_2.0.3    tools_4.6.2       
+#> [49] carData_3.0-6      rmarkdown_2.33     pkgconfig_2.0.3    tools_4.6.2       
 #> [53] htmltools_0.5.9
 ```

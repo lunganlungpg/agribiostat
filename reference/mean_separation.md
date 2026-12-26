@@ -111,8 +111,8 @@ print(res_tukey)
 #> Means with significance letters:
 #>  treatment     mean letters
 #>          C 14.35811       a
-#>          B 12.65329       b
-#>          A 10.44130       c
+#>          B 12.65329       a
+#>          A 10.44130       b
 #> 
 #> Recommendation: Tukey HSD: controls FWER; recommended for confirmatory experiments with all pairwise comparisons. 
 

@@ -2,8 +2,8 @@
 
 Implements the letter-assignment algorithm for mean separation tests
 (DMRT, Tukey, etc.). Means that are not significantly different share a
-letter. The algorithm scans through ordered means and assigns the next
-available letter whenever a significant difference is found.
+letter. Two means share a letter if, and only if, they are not
+significantly different.
 
 ## Usage
 
@@ -31,19 +31,11 @@ A character vector of significance letters, same length and names as
 
 ## Details
 
-The algorithm follows these steps:
-
-1.  Begin with letter `"a"`.
-
-2.  For the highest mean, try to extend the current letter group to
-    include subsequent means. A mean joins the current group if the
-    range (highest − current) \\\<\\ \\R_p\\ for the appropriate span
-    \\p\\.
-
-3.  When a significant difference is found, start a new letter.
-
-4.  A treatment may carry multiple letters if it is not significantly
-    different from treatments in two separate groups.
+Two means that span \\p\\ ordered means differ significantly if their
+range is at least \\R_p\\. A pair that lies inside a wider group without
+a significant range is not declared different (Duncan's rule). The
+letters are then found by
+[`assign_letters_from_matrix()`](https://lunganlungpg.github.io/agribiostat/reference/assign_letters_from_matrix.md).
 
 ## Examples
 
@@ -51,6 +43,6 @@ The algorithm follows these steps:
 means_sorted <- c(A = 14.8, C = 12.5, D = 11.0, B = 10.2)
 cr <- c(R2 = 2.1, R3 = 2.3, R4 = 2.4)
 assign_letters(means_sorted, cr)
-#>   A   C   D   B 
-#> "a" "b" "b" "c" 
+#>    A    C    D    B 
+#>  "a"  "b" "bc"  "c" 
 ```
