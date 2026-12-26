@@ -683,3 +683,64 @@ test_that("dunnett_test: adjusted p-values are less conservative than Bonferroni
   expect_true(all(res$comparisons$p_value <= bonf + 1e-6))
   expect_true(all(res$comparisons$p_value >= 2 * stats::pt(-abs(res$comparisons$t_stat), res$df) - 1e-6))
 })
+
+# Letters: two means share one if, and only if, they do not differ -----------
+
+shares_letter <- function(letters) {
+  sets <- strsplit(unname(letters), "")
+  outer(seq_along(sets), seq_along(sets), Vectorize(function(i, j) {
+    length(intersect(sets[[i]], sets[[j]])) > 0
+  }))
+}
+
+test_that("overlapping groups get all their letters", {
+  # Every mean differs from the next but one, never from its neighbour
+  means <- c(A = 10, B = 9, C = 8, D = 7)
+  expect_equal(assign_letters(means, c(R2 = 1.5, R3 = 1.6, R4 = 1.7)),
+               c(A = "a", B = "ab", C = "bc", D = "c"))
+  res <- dmrt(means, mse = 1, df = 20, n = 4)
+  expect_equal(res$means_table$letters, c("a", "ab", "bc", "c"))
+})
+
+test_that("letters show exactly the significant pairs", {
+  set.seed(11)
+  for (k in c(2, 3, 6, 9)) for (share in c(0.1, 0.5, 0.9)) {
+    sig <- matrix(FALSE, k, k)
+    sig[upper.tri(sig)] <- runif(k * (k - 1) / 2) < share
+    sig <- sig | t(sig)
+    dimnames(sig) <- list(LETTERS[1:k], LETTERS[1:k])
+    out <- assign_letters_from_matrix(LETTERS[1:k], sig)
+    expect_equal(shares_letter(out), unname(!sig))
+  }
+})
+
+test_that("a pair inside a homogeneous group is not declared different (Duncan)", {
+  # 10 and 8 differ by R2 or more, but 10 to 7.9 spans three means below R3
+  expect_equal(unname(assign_letters(c(A = 10, B = 8, C = 7.9), c(R2 = 1.9, R3 = 2.2))),
+               c("a", "a", "a"))
+})
+
+test_that("Tukey letters work for treatment names with hyphens", {
+  d <- expand.grid(rep = 1:4, variety = c("IR-64", "N-22", "Swarna", "MTU-1010"))
+  d$yield <- c(5, 6, 7, 9)[as.integer(d$variety)] + rep(c(-0.1, 0.1, 0.05, -0.05), 4)
+  res <- tukey_hsd(aov(yield ~ variety, data = d))
+  expect_true(all(res$comparisons$p_adj < 0.001))
+  expect_equal(res$letters, c("MTU-1010" = "a", "Swarna" = "b", "N-22" = "c", "IR-64" = "d"))
+})
+
+test_that("Tukey HSD from means equals TukeyHSD() on the data", {
+  set.seed(3)
+  for (n in list(rep(4, 4), c(3, 6, 4, 5))) {
+    group <- factor(rep(LETTERS[1:4], n))
+    y <- c(5, 5.4, 5.9, 6.2)[as.integer(group)] + rnorm(sum(n), 0, 0.4)
+    fit <- aov(y ~ group)
+    ref <- TukeyHSD(fit)$group
+    res <- tukey_hsd(tapply(y, group, mean), mse = deviance(fit) / df.residual(fit),
+                     df = df.residual(fit), n = n)$comparisons
+    ref <- ref[c("B-A", "C-A", "D-A", "C-B", "D-B", "D-C"), ]
+    expect_equal(-res$diff, unname(ref[, "diff"]))
+    expect_equal(-res$upr, unname(ref[, "lwr"]), tolerance = 1e-6)
+    expect_equal(-res$lwr, unname(ref[, "upr"]), tolerance = 1e-6)
+    expect_equal(res$p_adj, unname(ref[, "p adj"]), tolerance = 1e-5)
+  }
+})

@@ -2,8 +2,7 @@
 #'
 #' Implements the letter-assignment algorithm for mean separation tests (DMRT,
 #' Tukey, etc.). Means that are not significantly different share a letter.
-#' The algorithm scans through ordered means and assigns the next available
-#' letter whenever a significant difference is found.
+#' Two means share a letter if, and only if, they are not significantly different.
 #'
 #' @param sorted_means Named numeric vector of means **sorted in decreasing
 #'   order**. Names are the treatment labels.
@@ -15,14 +14,10 @@
 #'   `sorted_means`.
 #'
 #' @details
-#' The algorithm follows these steps:
-#' 1. Begin with letter `"a"`.
-#' 2. For the highest mean, try to extend the current letter group to include
-#'    subsequent means. A mean joins the current group if the range
-#'    (highest − current) \eqn{<} \eqn{R_p} for the appropriate span \eqn{p}.
-#' 3. When a significant difference is found, start a new letter.
-#' 4. A treatment may carry multiple letters if it is not significantly
-#'    different from treatments in two separate groups.
+#' Two means that span \eqn{p} ordered means differ significantly if their range
+#' is at least \eqn{R_p}. A pair that lies inside a wider group without a
+#' significant range is not declared different (Duncan's rule). The letters are
+#' then found by [assign_letters_from_matrix()].
 #'
 #' @examples
 #' means_sorted <- c(A = 14.8, C = 12.5, D = 11.0, B = 10.2)
@@ -33,76 +28,75 @@
 assign_letters <- function(sorted_means, critical_ranges) {
   k <- length(sorted_means)
   if (k == 0) return(character(0))
-  if (k == 1) return(stats::setNames("a", names(sorted_means)))
 
   trmt_names <- names(sorted_means)
   if (is.null(trmt_names)) trmt_names <- paste0("T", seq_len(k))
+  if (k == 1) return(stats::setNames("a", trmt_names))
 
-  # Each treatment accumulates a set of letter indices
-  letter_sets <- vector("list", k)
-  for (i in seq_len(k)) letter_sets[[i]] <- integer(0)
-
-  current_letter <- 1L
-
-  # Standard DMRT letter assignment:
-  # For each starting position i, scan forward; assign the same letter until
-  # the range exceeds the critical range R_p (where p = j - i + 1).
-  i <- 1L
-  while (i <= k) {
-    # Start a new letter group from position i
-    letter_sets[[i]] <- c(letter_sets[[i]], current_letter)
-
-    j <- i + 1L
-    while (j <= k) {
-      p <- j - i + 1L  # span
-      r_name <- paste0("R", p)
-      r_p <- if (r_name %in% names(critical_ranges)) {
-        critical_ranges[[r_name]]
-      } else {
-        critical_ranges[[length(critical_ranges)]]  # use largest available
-      }
-
-      range_ij <- sorted_means[i] - sorted_means[j]
-
-      if (range_ij < r_p) {
-        # Not significantly different — include j in current letter group
-        letter_sets[[j]] <- c(letter_sets[[j]], current_letter)
-        j <- j + 1L
-      } else {
-        # Significantly different — stop extending this group
-        break
-      }
+  sig_mat <- matrix(FALSE, k, k)
+  # From the widest range to the narrowest, so that wider groups come first
+  for (p in seq(k, 2)) {
+    r_name <- paste0("R", p)
+    r_p <- if (r_name %in% names(critical_ranges)) {
+      critical_ranges[[r_name]]
+    } else {
+      critical_ranges[[length(critical_ranges)]]  # use largest available
     }
-
-    # Move to the first position not yet in any letter group
-    # (i.e., find the next i that needs a new letter)
-    next_i <- i + 1L
-    while (next_i <= k && current_letter %in% letter_sets[[next_i]]) {
-      next_i <- next_i + 1L
+    for (i in seq_len(k - p + 1L)) {
+      j <- i + p - 1L
+      wider <- c(if (i > 1L) sig_mat[i - 1L, j], if (j < k) sig_mat[i, j + 1L])
+      inside_group <- length(wider) > 0L && !all(wider)
+      sig_mat[i, j] <- !inside_group && sorted_means[i] - sorted_means[j] >= r_p
+      sig_mat[j, i] <- sig_mat[i, j]
     }
-    if (next_i > k) break
-
-    current_letter <- current_letter + 1L
-    i <- next_i
   }
-
-  # Convert letter indices to characters
-  all_letters <- c(letters, paste0(letters, letters))  # a..z, aa..zz
-  result <- vapply(letter_sets, function(idx) {
-    if (length(idx) == 0) return("?")
-    paste(all_letters[sort(unique(idx))], collapse = "")
-  }, character(1))
-
-  stats::setNames(result, trmt_names)
+  stats::setNames(.letters_from_pairs(sig_mat), trmt_names)
 }
 
-# ---------------------------------------------------------------------------
+# Letter display by insertion and absorption (Piepho 2004). Rows of `sig_mat`
+# are ordered means. Two rows of the result share a letter if, and only if,
+# sig_mat is FALSE for them. Works for any pattern, also for unequal replication.
+.letters_from_pairs <- function(sig_mat) {
+  k <- nrow(sig_mat)
+  sig_mat[is.na(sig_mat)] <- FALSE
+  groups <- list(rep(TRUE, k))
+  for (j in seq_len(k)[-1L]) {
+    for (i in seq_len(j - 1L)) {
+      if (!sig_mat[i, j]) next
+      both <- vapply(groups, function(g) g[i] && g[j], logical(1))
+      if (!any(both)) next
+      # Split every group that holds both means ...
+      new <- unlist(lapply(groups[both], function(g) {
+        list(replace(g, i, FALSE), replace(g, j, FALSE))
+      }), recursive = FALSE)
+      groups <- c(groups[!both], new)
+      # ... and drop the groups that lie inside another one
+      keep <- rep(TRUE, length(groups))
+      for (a in seq_along(groups)) {
+        for (b in seq_along(groups)) {
+          if (a != b && keep[a] && keep[b] && all(groups[[b]][groups[[a]]])) {
+            keep[a] <- FALSE
+          }
+        }
+      }
+      groups <- groups[keep]
+    }
+  }
+  first <- vapply(groups, function(g) which(g)[1L], integer(1))
+  last <- vapply(groups, function(g) max(which(g)), integer(1))
+  groups <- groups[order(first, last)]
+  symbols <- c(letters, LETTERS, paste0(rep(letters, 9L), rep(1:9, each = 26L)))
+  vapply(seq_len(k), function(i) {
+    paste(symbols[which(vapply(groups, `[`, logical(1), i))], collapse = "")
+  }, character(1))
+}
 
 #' Assign Letters from a Significance Matrix
 #'
 #' Alternative letter-assignment entry point used internally by Tukey HSD.
 #' Given a matrix where `sig_mat[i, j] = TRUE` means treatments `i` and `j`
-#' are significantly different, produces a letter vector.
+#' are significantly different, produces a letter vector. Two treatments share a
+#' letter if, and only if, they are not significantly different.
 #'
 #' @param sorted_names Character vector of treatment names (sorted by mean,
 #'   decreasing).
@@ -111,61 +105,21 @@ assign_letters <- function(sorted_means, critical_ranges) {
 #'
 #' @return A named character vector of significance letters.
 #'
+#' @references Piepho, H.-P. (2004). An algorithm for a letter-based
+#'   representation of all-pairwise comparisons. *Journal of Computational and
+#'   Graphical Statistics*, 13(2), 456-466.
+#'
 #' @keywords internal
 #' @export
 assign_letters_from_matrix <- function(sorted_names, sig_mat) {
   k <- length(sorted_names)
   if (k == 0) return(character(0))
   if (k == 1) return(stats::setNames("a", sorted_names))
-
-  letter_sets <- vector("list", k)
-  for (i in seq_len(k)) letter_sets[[i]] <- integer(0)
-
-  current_letter <- 1L
-  i <- 1L
-
-  while (i <= k) {
-    letter_sets[[i]] <- c(letter_sets[[i]], current_letter)
-
-    j <- i + 1L
-    while (j <= k) {
-      name_i <- sorted_names[i]
-      name_j <- sorted_names[j]
-      # Check if any treatment in the current group is significantly different
-      # from j (conservative: extend group only if ALL are non-sig)
-      group_members <- sorted_names[vapply(letter_sets[seq_len(j - 1)],
-                                           function(s) current_letter %in% s,
-                                           logical(1))]
-      any_sig <- any(sig_mat[group_members, name_j], na.rm = TRUE)
-
-      if (!any_sig) {
-        letter_sets[[j]] <- c(letter_sets[[j]], current_letter)
-        j <- j + 1L
-      } else {
-        break
-      }
-    }
-
-    next_i <- i + 1L
-    while (next_i <= k && current_letter %in% letter_sets[[next_i]]) {
-      next_i <- next_i + 1L
-    }
-    if (next_i > k) break
-
-    current_letter <- current_letter + 1L
-    i <- next_i
+  if (!is.null(rownames(sig_mat)) && all(sorted_names %in% rownames(sig_mat))) {
+    sig_mat <- sig_mat[sorted_names, sorted_names]
   }
-
-  all_letters <- c(letters, paste0(letters, letters))
-  result <- vapply(letter_sets, function(idx) {
-    if (length(idx) == 0) return("?")
-    paste(all_letters[sort(unique(idx))], collapse = "")
-  }, character(1))
-
-  stats::setNames(result, sorted_names)
+  stats::setNames(.letters_from_pairs(sig_mat), sorted_names)
 }
-
-# ---------------------------------------------------------------------------
 
 #' Validate Orthogonality of a Contrast Matrix
 #'

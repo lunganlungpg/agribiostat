@@ -277,9 +277,8 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
     upr_vec <- numeric(n_comp)
     p_adj_vec <- numeric(n_comp)
 
-    # Tukey HSD critical value via studentised range approximation
-    # q_{alpha,k,df} ~= sqrt(2) * qt(1 - alpha/k, df)  [simple approximation]
-    # Better: use ptukey / qtukey if available
+    # se_d is the standard error of the studentised range (Tukey-Kramer), so the
+    # factor sqrt(2) between a difference and a range is already in it
     for (j in seq_len(n_comp)) {
       i1 <- idx[1, j]
       i2 <- idx[2, j]
@@ -289,11 +288,11 @@ tukey_hsd <- function(model, mse = NULL, df = NULL, n = NULL, alpha = 0.05,
       se_d <- sqrt(mse * (1 / n_rep[i1] + 1 / n_rep[i2]) / 2)
       q_val <- abs(d) / se_d
       # p-value from studentised range distribution
-      p_adj_vec[j] <- min(1, stats::ptukey(q_val * sqrt(2),
+      p_adj_vec[j] <- min(1, stats::ptukey(q_val,
                                             nmeans = k, df = df,
                                             lower.tail = FALSE))
       # CI from Tukey HSD
-      hsd <- stats::qtukey(1 - alpha, nmeans = k, df = df) * se_d / sqrt(2)
+      hsd <- stats::qtukey(1 - alpha, nmeans = k, df = df) * se_d
       lwr_vec[j] <- d - hsd
       upr_vec[j] <- d + hsd
     }
@@ -367,16 +366,15 @@ summary.tukey_result <- function(object, ...) {
   sig_mat <- matrix(FALSE, k, k,
                     dimnames = list(sorted_names, sorted_names))
 
-  for (i in seq_len(nrow(comparisons))) {
-    parts <- strsplit(comparisons$comparison[i], "-")[[1]]
-    if (length(parts) == 2) {
-      a <- parts[1]; b <- parts[2]
-      if (a %in% sorted_names && b %in% sorted_names) {
-        sig_mat[a, b] <- comparisons$p_adj[i] < alpha
-        sig_mat[b, a] <- comparisons$p_adj[i] < alpha
-      }
-    }
+  # Find each pair by its whole label: names such as "IR-64" contain a hyphen
+  label <- outer(sorted_names, sorted_names, paste, sep = "-")
+  at <- match(comparisons$comparison, label)
+  if (anyNA(at)) {
+    stop("Comparison(s) without a matching treatment: ",
+         paste(comparisons$comparison[is.na(at)], collapse = ", "), call. = FALSE)
   }
+  sig_mat[at] <- comparisons$p_adj < alpha
+  sig_mat <- sig_mat | t(sig_mat)
 
   # Use assign_letters with a significance-based approach
   # Treatments share a letter iff NOT significantly different
