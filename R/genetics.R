@@ -21,8 +21,10 @@
 #' replicate contains every genotype exactly once, distributed across
 #' incomplete blocks of equal size.
 #'
-#' An alpha-lattice is a resolvable Balanced Incomplete Block Design (BIBD)
-#' where:
+#' An alpha design is a resolvable incomplete block design built from a small
+#' generating array, so that any two genotypes share a block as evenly as
+#' possible. If `replicates` and `block_size` are not larger than the number of
+#' blocks per replicate, two genotypes usually meet once or never. Here:
 #' \itemize{
 #'   \item \eqn{v} = number of genotypes,
 #'   \item \eqn{k} = block size (must divide \eqn{v}),
@@ -44,6 +46,8 @@
 #'     \item{plot_id}{Sequential plot identifier across the whole trial.}
 #'     \item{genotype}{Genotype label (character, "G001", "G002", ...).}
 #'   }
+#'   The attribute `"concurrence"` holds the smallest and the largest number of
+#'   blocks that two genotypes share.
 #'
 #' @references
 #' Patterson, H. D., & Williams, E. R. (1976). A new class of resolvable
@@ -75,42 +79,66 @@ design_alpha_lattice <- function(num_genotypes, block_size, replicates,
   block_size     <- as.integer(block_size)
   replicates     <- as.integer(replicates)
   blocks_per_rep <- num_genotypes %/% block_size
-  geno_labels    <- sprintf("G%03d", seq_len(num_genotypes))
+  geno_labels    <- sample(sprintf("G%03d", seq_len(num_genotypes)))
+  array          <- .alpha_array(block_size, replicates, blocks_per_rep)
 
-  n_total   <- num_genotypes * replicates
-  rep_vec   <- integer(n_total)
-  block_vec <- integer(n_total)
-  plot_vec  <- integer(n_total)
-  geno_vec  <- character(n_total)
-
-  plot_id <- 1L
-  for (r in seq_len(replicates)) {
-    geno_order <- sample(geno_labels)
-    for (b in seq_len(blocks_per_rep)) {
-      idx <- seq.int((b - 1L) * block_size + 1L, b * block_size)
-      for (p in seq_along(idx)) {
-        rep_vec[plot_id]   <- r
-        block_vec[plot_id] <- b
-        plot_vec[plot_id]  <- plot_id
-        geno_vec[plot_id]  <- geno_order[idx[p]]
-        plot_id <- plot_id + 1L
-      }
-    }
-  }
-
-  data.frame(
-    rep      = rep_vec,
-    block    = block_vec,
-    plot_id  = plot_vec,
-    genotype = geno_vec,
-    stringsAsFactors = FALSE
-  )
+  # Genotype (i, u) goes to block u + array[i, r] of replicate r. Then the
+  # order of the blocks and of the plots within each block is randomised.
+  parts <- lapply(seq_len(replicates), function(r) {
+    block <- as.vector(outer(array[, r], seq_len(blocks_per_rep) - 1L, "+")) %% blocks_per_rep
+    block <- sample.int(blocks_per_rep)[block + 1L]
+    ord   <- order(block, stats::runif(num_genotypes))
+    data.frame(rep = r, block = block[ord], genotype = geno_labels[ord],
+               stringsAsFactors = FALSE)
+  })
+  out         <- do.call(rbind, parts)
+  out$plot_id <- seq_len(nrow(out))
+  out         <- out[, c("rep", "block", "plot_id", "genotype")]
+  attr(out, "concurrence") <- .concurrence_range(paste(out$rep, out$block), out$genotype)
+  out
 }
 
-#' Generate a General Incomplete Block Design (BIBD)
+# Generating array of an alpha design: k rows, r columns, numbers modulo s.
+# Two rows whose differences are all distinct give concurrences 0 and 1.
+.alpha_array <- function(k, r, s, tries = 200L) {
+  best <- NULL
+  best_repeats <- Inf
+  for (t in seq_len(tries)) {
+    a <- matrix(0L, k, r)
+    repeats <- 0L
+    for (i in seq_len(k)[-1L]) {
+      for (j in seq_len(r)[-1L]) {
+        above <- seq_len(i - 1L)
+        cost <- vapply(seq_len(s) - 1L, function(x) {
+          now    <- (x - a[above, j]) %% s
+          before <- (a[i, seq_len(j - 1L)] - t(a[above, seq_len(j - 1L), drop = FALSE])) %% s
+          sum(t(before) == now)
+        }, numeric(1))
+        choice  <- which(cost == min(cost))
+        a[i, j] <- choice[sample.int(length(choice), 1L)] - 1L
+        repeats <- repeats + min(cost)
+      }
+    }
+    if (repeats < best_repeats) {
+      best <- a
+      best_repeats <- repeats
+    }
+    if (repeats == 0) break
+  }
+  best
+}
+
+# Smallest and largest number of blocks shared by two genotypes
+.concurrence_range <- function(block, genotype) {
+  incidence <- table(block, genotype)
+  shared    <- crossprod(incidence)
+  range(shared[upper.tri(shared)])
+}
+
+#' Generate an Incomplete Block Design, Balanced Where Possible (BIBD)
 #'
-#' Creates a Balanced Incomplete Block Design (BIBD) for a user-supplied
-#' vector of genotype names.  In a BIBD every pair of treatments appears
+#' Creates an incomplete block design for a user-supplied vector of genotype
+#' names, balanced (BIBD) if the numbers allow it and a design is found.  In a BIBD every pair of treatments appears
 #' together in the same block the same number of times (\eqn{\lambda}
 #' times).
 #'
@@ -124,16 +152,19 @@ design_alpha_lattice <- function(num_genotypes, block_size, replicates,
 #' @return An S3 object of class `field_design` with components:
 #'   \describe{
 #'     \item{layout}{Data frame with columns `block`, `plot_id`, `genotype`.}
-#'     \item{design_type}{`"BIBD"`.}
-#'     \item{parameters}{Named list with `v`, `k`, `r`, `b`, `lambda`.}
+#'     \item{design_type}{`"BIBD"`, or `"IBD"` if the design is not balanced.}
+#'     \item{parameters}{Named list with `v`, `k`, `r`, `b`, `lambda` and
+#'       `concurrence`, the smallest and largest number of blocks shared by two
+#'       genotypes.}
 #'     \item{seed}{The seed used.}
 #'   }
 #'
 #' @details
-#' The function generates an approximate BIBD by randomising genotype
-#' assignments to blocks while meeting the replication constraint.
-#' Exact BIBD balance (equal \eqn{\lambda}) is achieved when
-#' \eqn{r(k-1) = \lambda(v-1)}.
+#' A BIBD needs a whole number \eqn{\lambda = r(k-1)/(v-1)}. The function looks
+#' for a cyclic design, an affine plane or all combinations, and otherwise
+#' improves a design by exchanging genotypes between blocks. No genotype is ever
+#' twice in one block. If no balanced design exists or is found, the most even
+#' design is returned with a message, and `design_type` is `"IBD"`.
 #'
 #' @references
 #' Cochran, W. G., & Cox, G. M. (1957). *Experimental Designs* (2nd ed.).
@@ -171,23 +202,23 @@ design_incomplete_block <- function(genotypes, block_size, replicates,
     )
   b <- as.integer(round(b_real))
 
-  all_genos <- sample(rep(genotypes, r))
+  if (anyDuplicated(genotypes))
+    rlang::abort("`genotypes` must not contain duplicates.")
 
-  n_total  <- b * k
-  blk_vec  <- integer(n_total)
-  plot_vec <- integer(n_total)
-  gen_vec  <- character(n_total)
+  blocks  <- .incomplete_blocks(v, k, r, b)
+  labels  <- sample(genotypes)
+  blocks  <- blocks[sample.int(b), , drop = FALSE]
+  gen_vec <- as.vector(apply(blocks, 1L, function(x) labels[x[sample.int(k)]]))
+  blk_vec  <- rep(seq_len(b), each = k)
+  plot_vec <- seq_len(b * k)
 
-  idx     <- 1L
-  plot_id <- 1L
-  for (blk in seq_len(b)) {
-    for (pos in seq_len(k)) {
-      blk_vec[idx]  <- blk
-      plot_vec[idx] <- plot_id
-      gen_vec[idx]  <- all_genos[(blk - 1L) * k + pos]
-      idx     <- idx + 1L
-      plot_id <- plot_id + 1L
-    }
+  concurrence <- .concurrence_range(blk_vec, gen_vec)
+  balanced    <- concurrence[1L] == concurrence[2L]
+  if (!balanced) {
+    rlang::inform(sprintf(
+      "Not balanced: two genotypes share %d to %d blocks (lambda would be %.2f).",
+      concurrence[1L], concurrence[2L], r * (k - 1L) / (v - 1L)
+    ))
   }
 
   layout <- data.frame(
@@ -200,9 +231,10 @@ design_incomplete_block <- function(genotypes, block_size, replicates,
   structure(
     list(
       layout      = layout,
-      design_type = "BIBD",
+      design_type = if (balanced) "BIBD" else "IBD",
       parameters  = list(v = v, k = k, r = r, b = b,
-                         lambda = r * (k - 1L) / (v - 1L)),
+                         lambda = r * (k - 1L) / (v - 1L),
+                         concurrence = concurrence),
       seed        = seed
     ),
     class = c("field_design", "list")
@@ -212,6 +244,125 @@ design_incomplete_block <- function(genotypes, block_size, replicates,
 # ============================================================================
 # Step 26: Augmented Design Generator
 # ============================================================================
+
+# Blocks (rows) of numbers 1..v, as balanced as possible
+.incomplete_blocks <- function(v, k, r, b) {
+  lambda  <- r * (k - 1L) / (v - 1L)
+  whole   <- abs(lambda - round(lambda)) < 1e-9
+  if (whole) {
+    n_all <- choose(v, k)
+    if (n_all <= 1000 && b %% n_all == 0) {
+      all <- t(utils::combn(v, k))
+      return(all[rep(seq_len(n_all), b %/% n_all), , drop = FALSE])
+    }
+    if (r %% k == 0L) {
+      cyclic <- .cyclic_blocks(v, k, r %/% k, round(lambda))
+      if (!is.null(cyclic)) return(cyclic)
+    }
+    if (r %% k == 1L && v %% k == 0L && round(lambda) == 1 && v != k^2) {
+      cyclic <- .cyclic_blocks(v, k, r %/% k, 1, short = TRUE)
+      if (!is.null(cyclic)) return(cyclic)
+    }
+    plane <- k * (k + 1L)
+    if (v == k^2 && b %% plane == 0L && k %in% c(2L, 3L, 4L, 5L, 7L, 11L, 13L)) {
+      return(do.call(rbind, rep(list(.affine_plane(k)), b %/% plane)))
+    }
+  }
+  .exchange_blocks(v, k, r, b, if (whole) round(lambda) else NULL)
+}
+
+# n starting blocks whose differences modulo v cover every number lambda times.
+# With `short`, the block 0, v/k, 2v/k, ... is added; it repeats after v/k steps.
+.cyclic_blocks <- function(v, k, n, lambda, short = FALSE, tries = 3000L) {
+  step <- v %/% k
+  for (t in seq_len(tries)) {
+    count  <- integer(v)
+    if (short) count[seq_len(k - 1L) * step + 1L] <- 1L
+    starts <- matrix(0L, n, k)
+    ok <- TRUE
+    for (i in seq_len(n)) {
+      block <- 0L
+      while (ok && length(block) < k) {
+        free <- setdiff(seq_len(v - 1L), block)
+        ok <- FALSE
+        for (x in free[sample.int(length(free))]) {
+          d <- c(x - block, block - x) %% v
+          if (all(count[d + 1L] + tabulate(d + 1L, v)[d + 1L] <= lambda)) {
+            count <- count + tabulate(d + 1L, v)
+            block <- c(block, x)
+            ok <- TRUE
+            break
+          }
+        }
+      }
+      if (!ok) break
+      starts[i, ] <- block
+    }
+    if (ok) {
+      shifts <- rep(seq_len(v) - 1L, each = n)
+      full <- (starts[rep(seq_len(n), v), , drop = FALSE] + shifts) %% v + 1L
+      if (!short) return(full)
+      return(rbind(full, outer(seq_len(step), (seq_len(k) - 1L) * step, "+")))
+    }
+  }
+  NULL
+}
+
+# The k * (k + 1) lines of a k x k grid, for a prime number k or for k = 4
+.affine_plane <- function(k) {
+  x <- rep(seq_len(k) - 1L, k)
+  y <- rep(seq_len(k) - 1L, each = k)
+  slopes <- lapply(seq_len(k) - 1L, function(m) {
+    if (k != 4L) return((y - m * x) %% k)
+    # field with four elements: sum by exclusive or, product from its table
+    times <- rbind(c(0L, 0L, 0L, 0L), 0:3, c(0L, 2L, 3L, 1L), c(0L, 3L, 1L, 2L))
+    bitwXor(y, times[m + 1L, x + 1L])
+  })
+  lines  <- c(list(x), slopes)
+  do.call(rbind, lapply(lines, function(l) t(vapply(seq_len(k) - 1L, function(i) {
+    which(l == i)
+  }, integer(k)))))
+}
+
+# Even out the concurrences by swapping two genotypes of two blocks
+.exchange_blocks <- function(v, k, r, b, lambda, steps = 40000L) {
+  blocks <- matrix(rep(seq_len(v), r), b, k, byrow = TRUE)  # no block repeats a number
+  shared <- crossprod(table(rep(seq_len(b), k), factor(blocks, seq_len(v))))
+  shared <- matrix(as.integer(shared), v, v)
+  diag(shared) <- 0L
+  best   <- blocks
+  value  <- best_value <- sum(shared^2) / 2
+  target <- if (is.null(lambda)) -Inf else choose(v, 2) * lambda^2
+  for (t in seq_len(steps)) {
+    if (value <= target) break
+    two <- sample.int(b, 2L)
+    at  <- sample.int(k, 2L, replace = TRUE)
+    g1  <- blocks[two[1L], at[1L]]
+    g2  <- blocks[two[2L], at[2L]]
+    if (g1 %in% blocks[two[2L], ] || g2 %in% blocks[two[1L], ]) next
+    m1 <- blocks[two[1L], -at[1L]]
+    m2 <- blocks[two[2L], -at[2L]]
+    common <- intersect(m1, m2)  # these gain one partner and lose the other
+    o1 <- setdiff(m1, common)
+    o2 <- setdiff(m2, common)
+    change <- sum(1 - 2 * shared[g1, o1]) + sum(1 + 2 * shared[g2, o1]) +
+      sum(1 - 2 * shared[g2, o2]) + sum(1 + 2 * shared[g1, o2])
+    if (change <= 0 || stats::runif(1) < exp(-change / 0.6)) {
+      shared[g1, o1] <- shared[o1, g1] <- shared[g1, o1] - 1L
+      shared[g2, o1] <- shared[o1, g2] <- shared[g2, o1] + 1L
+      shared[g2, o2] <- shared[o2, g2] <- shared[g2, o2] - 1L
+      shared[g1, o2] <- shared[o2, g1] <- shared[g1, o2] + 1L
+      blocks[two[1L], at[1L]] <- g2
+      blocks[two[2L], at[2L]] <- g1
+      value <- value + change
+      if (value < best_value) {
+        best <- blocks
+        best_value <- value
+      }
+    }
+  }
+  best
+}
 
 #' Generate an Augmented Field Design
 #'
@@ -313,6 +464,14 @@ design_augmented <- function(test_genotypes, check_genotypes,
 # Step 27: GxE Interaction Analyzer
 # ============================================================================
 
+# Mean of the response for each genotype (row) and environment (column)
+.gxe_means <- function(data, response, genotype, environment) {
+  means <- tapply(data[[response]], list(data[[genotype]], data[[environment]]),
+                  mean, na.rm = TRUE)
+  means[is.nan(means)] <- NA_real_
+  means
+}
+
 #' Analyse Genotype-by-Environment (GxE) Interaction
 #'
 #' Fits a multi-environment trial (MET) model and decomposes phenotypic
@@ -346,7 +505,8 @@ design_augmented <- function(test_genotypes, check_genotypes,
 #'     \item{interaction_matrix}{Matrix of G*E interaction deviations
 #'       (genotypes x environments).}
 #'     \item{stability}{Data frame: genotype, env_variance, mean_yield.}
-#'     \item{anova_table}{ANOVA table (data frame) from the two-way model.}
+#'     \item{anova_table}{ANOVA table (data frame) from the two-way model. It
+#'       has a line for the interaction if there are replicates.}
 #'     \item{response}{Name of the response variable.}
 #'   }
 #'
@@ -372,26 +532,17 @@ analyze_gxe <- function(data, response,
   .validate_data_frame(data)
   .check_column_exists(data, c(genotype, environment, response))
 
-  geno_col <- data[[genotype]]
-  env_col  <- data[[environment]]
   resp_col <- data[[response]]
-
   if (!is.numeric(resp_col))
     rlang::abort(sprintf("`%s` must be numeric.", response))
 
-  grand_mean <- mean(resp_col, na.rm = TRUE)
-  genos      <- sort(unique(geno_col))
-  envs       <- sort(unique(env_col))
-
-  cell_means <- matrix(NA_real_, nrow = length(genos), ncol = length(envs),
-                       dimnames = list(genos, envs))
-  for (g in genos) {
-    for (e in envs) {
-      sel <- geno_col == g & env_col == e
-      if (any(sel, na.rm = TRUE))
-        cell_means[g, e] <- mean(resp_col[sel], na.rm = TRUE)
-    }
-  }
+  # Years or trial numbers are labels here, not measurements
+  data[[genotype]]    <- factor(data[[genotype]])
+  data[[environment]] <- factor(data[[environment]])
+  cell_means <- .gxe_means(data, response, genotype, environment)
+  genos      <- rownames(cell_means)
+  envs       <- colnames(cell_means)
+  grand_mean <- mean(cell_means, na.rm = TRUE)
 
   geno_means   <- rowMeans(cell_means, na.rm = TRUE)
   env_means    <- colMeans(cell_means, na.rm = TRUE)
@@ -410,8 +561,12 @@ analyze_gxe <- function(data, response,
     stringsAsFactors = FALSE
   )
 
+  # Without replicates the interaction is the residual
+  filled     <- stats::complete.cases(data[c(response, genotype, environment)])
+  replicated <- anyDuplicated(data[filled, c(genotype, environment)]) > 0L
   fit_formula <- stats::as.formula(
-    sprintf("`%s` ~ `%s` + `%s`", response, genotype, environment)
+    sprintf("`%s` ~ `%s` %s `%s`", response, genotype,
+            if (replicated) "*" else "+", environment)
   )
   fit_aov <- tryCatch(
     stats::aov(fit_formula, data = data),
@@ -536,19 +691,10 @@ fit_ammi <- function(data, response = "yield",
   } else {
     .validate_data_frame(data)
     .check_column_exists(data, c(genotype, environment, response))
-    genos <- sort(unique(data[[genotype]]))
-    envs  <- sort(unique(data[[environment]]))
-    mat   <- matrix(NA_real_, nrow = length(genos), ncol = length(envs),
-                    dimnames = list(genos, envs))
-    for (g in genos) {
-      for (e in envs) {
-        sel <- data[[genotype]] == g & data[[environment]] == e
-        if (any(sel))
-          mat[g, e] <- mean(data[[response]][sel], na.rm = TRUE)
-      }
-    }
+    data[[genotype]]    <- factor(data[[genotype]])
+    data[[environment]] <- factor(data[[environment]])
+    mat <- .gxe_means(data, response, genotype, environment)
   }
-
   if (is.null(rownames(mat)))
     rownames(mat) <- paste0("G", seq_len(nrow(mat)))
   if (is.null(colnames(mat)))
@@ -734,26 +880,32 @@ plot_ammi_biplot <- function(x, pc_x = 1L, pc_y = 2L,
 #' \deqn{H^2 = \frac{V_G}{V_G + V_E}}
 #' \deqn{h^2 = \frac{V_A}{V_G + V_E}}
 #'
-#' Optional bootstrap confidence intervals are computed by resampling the
-#' ratio statistic.
+#' Variance components alone do not say how precise they are. The confidence
+#' interval therefore needs the size of the trial, `n_genotypes` and `n_rep`. It
+#' is the exact interval from the F distribution for a balanced trial in
+#' complete blocks (Knapp et al. 1985).
 #'
 #' @param variance_components A data frame with columns `source` (character)
 #'   and `variance` (numeric).  Required sources: `"genotype"` and
 #'   `"residual"` (or `"error"`).  Optional: `"additive"`.
-#' @param n_boot Integer.  Number of bootstrap replicates for confidence
-#'   intervals (default `1000L`; set to `0L` to skip).
+#' @param n_boot Integer.  Kept for older code: `0L` leaves out the confidence
+#'   intervals. They are exact now and need no bootstrap.
 #' @param ci_level Numeric.  Confidence level (default `0.95`).
-#' @param seed Integer or `NULL`.  Random seed for bootstrap.
+#' @param seed Not used any more.
+#' @param n_genotypes Integer.  Number of genotypes in the trial.
+#' @param n_rep Integer.  Number of replicates (complete blocks), at least 2.
 #'
 #' @return An S3 object of class `heritability_result` with components:
 #'   \describe{
 #'     \item{H2}{Broad-sense heritability estimate.}
 #'     \item{h2}{Narrow-sense heritability estimate (`NA` if additive
 #'       variance not provided).}
+#'     \item{H2_mean}{Heritability of genotype means over `n_rep` replicates,
+#'       \eqn{V_G / (V_G + V_E / r)} (`NA` without `n_rep`).}
 #'     \item{ci_H2}{Two-element numeric vector: lower and upper CI for
-#'       \eqn{H^2} (or `NA` if `n_boot = 0`).}
-#'     \item{ci_h2}{Two-element numeric vector for \eqn{h^2} (`NA` if not
-#'       computed).}
+#'       \eqn{H^2} (`NA` without `n_genotypes` and `n_rep`).}
+#'     \item{ci_h2}{Two-element numeric vector for \eqn{h^2}, with
+#'       \eqn{V_A / V_G} taken as known (`NA` if not computed).}
 #'     \item{variance_components}{The input data frame.}
 #'     \item{interpretation}{A character string with a plain-language
 #'       summary.}
@@ -767,6 +919,9 @@ plot_ammi_biplot <- function(x, pc_x = 1L, pc_y = 2L,
 #' Estimating and interpreting heritability for plant breeding.
 #' *Plant Breeding Reviews*, 22, 9--112.
 #'
+#' Knapp, S. J., Stroup, W. W., & Ross, W. M. (1985). Exact confidence intervals
+#' for heritability on a progeny mean basis. *Crop Science*, 25(1), 192--194.
+#'
 #' @seealso [analyze_gxe()], [fit_ammi()]
 #'
 #' @examples
@@ -774,12 +929,14 @@ plot_ammi_biplot <- function(x, pc_x = 1L, pc_y = 2L,
 #'   source   = c("genotype", "residual"),
 #'   variance = c(2.5, 1.0)
 #' )
-#' h <- calc_heritability(vc, n_boot = 0L)
+#' h <- calc_heritability(vc, n_genotypes = 30, n_rep = 3)
 #' h$H2  # 0.714...
+#' h$ci_H2
 #'
 #' @export
 calc_heritability <- function(variance_components, n_boot = 1000L,
-                              ci_level = 0.95, seed = NULL) {
+                              ci_level = 0.95, seed = NULL,
+                              n_genotypes = NULL, n_rep = NULL) {
   .validate_data_frame(variance_components, "variance_components")
   .check_column_exists(variance_components, c("source", "variance"),
                        "variance_components")
@@ -809,25 +966,31 @@ calc_heritability <- function(variance_components, n_boot = 1000L,
   H2  <- v_g / v_p
   h2  <- if (!is.na(v_a)) v_a / v_p else NA_real_
 
-  ci_H2 <- NA_real_
-  ci_h2 <- NA_real_
+  ci_H2   <- NA_real_
+  ci_h2   <- NA_real_
+  H2_mean <- NA_real_
+  if (!is.null(n_rep)) {
+    if (!.is_whole_number(n_rep) || n_rep < 2)
+      rlang::abort("`n_rep` must be an integer >= 2.")
+    H2_mean <- v_g / (v_g + v_e / n_rep)
+  }
+
   if (n_boot > 0L) {
-    if (!is.null(seed)) set.seed(seed)
-    alpha    <- (1 - ci_level) / 2
-    boots_H2 <- replicate(n_boot, {
-      bvg <- stats::rgamma(1, shape = max(v_g, 1e-9), rate = 1)
-      bve <- stats::rgamma(1, shape = max(v_e, 1e-9), rate = 1)
-      bvg / (bvg + bve)
-    })
-    ci_H2 <- stats::quantile(boots_H2, c(alpha, 1 - alpha), names = FALSE)
-    if (!is.na(v_a)) {
-      boots_h2 <- replicate(n_boot, {
-        bva <- stats::rgamma(1, shape = max(v_a, 1e-9), rate = 1)
-        bvg <- stats::rgamma(1, shape = max(v_g, 1e-9), rate = 1)
-        bve <- stats::rgamma(1, shape = max(v_e, 1e-9), rate = 1)
-        bva / (bva + bvg + bve)
-      })
-      ci_h2 <- stats::quantile(boots_h2, c(alpha, 1 - alpha), names = FALSE)
+    if (is.null(n_genotypes) || is.null(n_rep)) {
+      rlang::inform(paste(
+        "No confidence interval: it depends on the size of the trial.",
+        "Give `n_genotypes` and `n_rep`."
+      ))
+    } else {
+      if (!.is_whole_number(n_genotypes) || n_genotypes < 2)
+        rlang::abort("`n_genotypes` must be an integer >= 2.")
+      df_g  <- n_genotypes - 1
+      df_e  <- (n_genotypes - 1) * (n_rep - 1)
+      ratio <- 1 + n_rep * v_g / v_e  # F = genotype mean square / error mean square
+      tail  <- (1 - ci_level) / 2
+      f_ci  <- ratio / stats::qf(c(1 - tail, tail), df_g, df_e)
+      ci_H2 <- pmax(0, (f_ci - 1) / (f_ci + n_rep - 1))
+      if (!is.na(v_a) && v_g > 0) ci_h2 <- pmin(1, ci_H2 * v_a / v_g)
     }
   }
 
@@ -835,8 +998,10 @@ calc_heritability <- function(variance_components, n_boot = 1000L,
     list(
       H2                  = H2,
       h2                  = h2,
+      H2_mean             = H2_mean,
       ci_H2               = ci_H2,
       ci_h2               = ci_h2,
+      ci_level            = ci_level,
       variance_components = variance_components,
       interpretation      = .interpret_heritability(H2)
     ),
@@ -862,9 +1027,11 @@ print.heritability_result <- function(x, ...) {
   cat(sprintf("  H^2 (broad-sense)  = %.4f\n", x$H2))
   if (!is.na(x$h2))
     cat(sprintf("  h^2 (narrow-sense) = %.4f\n", x$h2))
+  if (!is.null(x$H2_mean) && !is.na(x$H2_mean))
+    cat(sprintf("  H^2 (entry means)  = %.4f\n", x$H2_mean))
   if (length(x$ci_H2) > 1L && !anyNA(x$ci_H2))
-    cat(sprintf("  95%% CI for H^2     = [%.4f, %.4f]\n",
-                x$ci_H2[1L], x$ci_H2[2L]))
+    cat(sprintf("  %g%% CI for H^2     = [%.4f, %.4f]\n",
+                100 * x$ci_level, x$ci_H2[1L], x$ci_H2[2L]))
   cat("\nInterpretation:", x$interpretation, "\n")
   invisible(x)
 }
@@ -967,11 +1134,11 @@ prepare_qtl_data <- function(phenotypes, marker_genotypes,
   }
 
   miss_rate  <- apply(marker_aligned, 2, function(x) mean(is.na(x)))
-  minor_freq <- apply(marker_aligned, 2, function(x) {
-    counts <- table(x)
-    if (length(counts) == 0L) return(NA_real_)
-    min(counts / sum(counts), na.rm = TRUE)
-  })
+  # Genotypes count one allele (0, 1, 2)
+  allele_freq <- colMeans(marker_aligned, na.rm = TRUE) / 2
+  minor_freq  <- pmin(allele_freq, 1 - allele_freq)
+  minor_freq[is.nan(minor_freq)] <- NA_real_
+
   mono <- apply(marker_aligned, 2,
                 function(x) length(unique(x[!is.na(x)])) <= 1L)
 

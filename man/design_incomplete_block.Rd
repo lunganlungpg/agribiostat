@@ -2,7 +2,7 @@
 % Please edit documentation in R/genetics.R
 \name{design_incomplete_block}
 \alias{design_incomplete_block}
-\title{Generate a General Incomplete Block Design (BIBD)}
+\title{Generate an Incomplete Block Design, Balanced Where Possible (BIBD)}
 \usage{
 design_incomplete_block(genotypes, block_size, replicates, seed = NULL)
 }
@@ -21,22 +21,25 @@ across all blocks (\eqn{r}).}
 An S3 object of class \code{field_design} with components:
 \describe{
 \item{layout}{Data frame with columns \code{block}, \code{plot_id}, \code{genotype}.}
-\item{design_type}{\code{"BIBD"}.}
-\item{parameters}{Named list with \code{v}, \code{k}, \code{r}, \code{b}, \code{lambda}.}
+\item{design_type}{\code{"BIBD"}, or \code{"IBD"} if the design is not balanced.}
+\item{parameters}{Named list with \code{v}, \code{k}, \code{r}, \code{b}, \code{lambda} and
+\code{concurrence}, the smallest and largest number of blocks shared by two
+genotypes.}
 \item{seed}{The seed used.}
 }
 }
 \description{
-Creates a Balanced Incomplete Block Design (BIBD) for a user-supplied
-vector of genotype names.  In a BIBD every pair of treatments appears
+Creates an incomplete block design for a user-supplied vector of genotype
+names, balanced (BIBD) if the numbers allow it and a design is found.  In a BIBD every pair of treatments appears
 together in the same block the same number of times (\eqn{\lambda}
 times).
 }
 \details{
-The function generates an approximate BIBD by randomising genotype
-assignments to blocks while meeting the replication constraint.
-Exact BIBD balance (equal \eqn{\lambda}) is achieved when
-\eqn{r(k-1) = \lambda(v-1)}.
+A BIBD needs a whole number \eqn{\lambda = r(k-1)/(v-1)}. The function looks
+for a cyclic design, an affine plane or all combinations, and otherwise
+improves a design by exchanging genotypes between blocks. No genotype is ever
+twice in one block. If no balanced design exists or is found, the most even
+design is returned with a message, and \code{design_type} is \code{"IBD"}.
 }
 \examples{
 genos <- paste0("G", 1:7)

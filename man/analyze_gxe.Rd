@@ -26,7 +26,8 @@ An S3 object of class \code{gxe_result} with components:
 \item{interaction_matrix}{Matrix of G*E interaction deviations
 (genotypes x environments).}
 \item{stability}{Data frame: genotype, env_variance, mean_yield.}
-\item{anova_table}{ANOVA table (data frame) from the two-way model.}
+\item{anova_table}{ANOVA table (data frame) from the two-way model. It
+has a line for the interaction if there are replicates.}
 \item{response}{Name of the response variable.}
 }
 }

@@ -301,11 +301,10 @@ test_that("calc_heritability: accepts 'error' as synonym for 'residual'", {
   expect_equal(h$H2, 0.75, tolerance = 1e-9)
 })
 
-test_that("calc_heritability: bootstrap CI is ordered and in [0,1]", {
-  set.seed(40L)
+test_that("calc_heritability: CI is ordered and in [0,1]", {
   vc <- data.frame(source   = c("genotype", "residual"),
                    variance = c(2.0, 1.0))
-  h  <- calc_heritability(vc, n_boot = 200L, seed = 40L)
+  h  <- calc_heritability(vc, n_genotypes = 12L, n_rep = 3L)
   expect_true(h$ci_H2[1L] <= h$ci_H2[2L])
   expect_true(all(h$ci_H2 >= 0))
   expect_true(all(h$ci_H2 <= 1))
@@ -580,4 +579,85 @@ test_that("prepare_qtl_data: error with no matching IDs", {
   markers <- matrix(0L, 2, 2,
                     dimnames = list(c("x", "z"), c("M1", "M2")))
   expect_error(prepare_qtl_data(pheno, markers), "No matching IDs")
+})
+
+# Designs and estimates with known properties --------------------------------
+
+test_that("design_incomplete_block() is balanced where a BIBD is known", {
+  for (p in list(c(7, 3, 3), c(9, 3, 4), c(6, 3, 5), c(13, 4, 4), c(15, 3, 7), c(16, 4, 5),
+                 c(10, 4, 6), c(21, 5, 5), c(25, 5, 6))) {
+    d <- design_incomplete_block(paste0("G", seq_len(p[1])), p[2], p[3], seed = 3L)
+    incidence <- table(d$layout$block, d$layout$genotype)
+    shared <- crossprod(incidence)
+    expect_equal(d$design_type, "BIBD")
+    expect_equal(max(incidence), 1)
+    expect_true(all(diag(shared) == p[3]))
+    expect_true(all(shared[upper.tri(shared)] == p[3] * (p[2] - 1) / (p[1] - 1)))
+  }
+})
+
+test_that("design_incomplete_block() says when the design is not balanced", {
+  expect_message(d <- design_incomplete_block(paste0("G", 1:12), 4L, 3L, seed = 1L),
+                 "Not balanced")
+  expect_equal(d$design_type, "IBD")
+  expect_equal(max(table(d$layout$block, d$layout$genotype)), 1)
+  expect_equal(d$parameters$concurrence, c(0, 1))
+  expect_error(design_incomplete_block(c("A", "B", "B", "C"), 2L, 3L), "duplicates")
+})
+
+test_that("design_alpha_lattice() spreads the pairs evenly", {
+  for (p in list(c(20, 4, 3), c(12, 3, 2), c(60, 6, 3), c(300, 10, 3))) {
+    d <- design_alpha_lattice(p[1], p[2], p[3], seed = 5L)
+    expect_true(all(table(d$rep, d$genotype) == 1))
+    expect_equal(attr(d, "concurrence"), c(0, 1))
+  }
+})
+
+test_that("years and numbered genotypes are labels in G by E analyses", {
+  set.seed(1)
+  met <- expand.grid(rep = 1:3, genotype = c(101, 105, 112, 120), environment = 2021:2023)
+  met$yield <- 5 + rnorm(36, 0, 0.5) + c(0, 1, -1)[met$environment - 2020] +
+    (met$genotype == 105)
+  res <- analyze_gxe(met, "yield")
+  expect_equal(res$anova_table$Df, c(3, 2, 6, 24))
+  ref <- stats::anova(stats::lm(yield ~ factor(genotype) * factor(environment), data = met))
+  expect_equal(res$anova_table[["Sum Sq"]], ref[["Sum Sq"]])
+  expect_equal(res$interaction_matrix["105", "2022"],
+               mean(met$yield[met$genotype == 105 & met$environment == 2022]) -
+                 mean(met$yield[met$genotype == 105]) -
+                 mean(met$yield[met$environment == 2022]) + mean(met$yield))
+  expect_equal(names(fit_ammi(met)$env_means), c("2021", "2022", "2023"))
+  # one value for each cell: the interaction is the residual
+  means <- aggregate(yield ~ genotype + environment, data = met, FUN = mean)
+  expect_equal(analyze_gxe(means, "yield")$anova_table$Df, c(3, 2, 6))
+})
+
+test_that("interaction effects add up to zero with unequal replication", {
+  set.seed(2)
+  met <- expand.grid(rep = 1:3, genotype = paste0("G", 1:4), environment = c("A", "B"))
+  met$yield <- rnorm(24)
+  res <- analyze_gxe(met[-(1:2), ], "yield")
+  expect_equal(unname(rowSums(res$interaction_matrix)), rep(0, 4))
+  expect_equal(unname(colSums(res$interaction_matrix)), rep(0, 2))
+})
+
+test_that("heritability interval does not depend on the unit of the yield", {
+  tonnes <- data.frame(source = c("genotype", "residual"), variance = c(0.12, 0.2))
+  kilos <- transform(tonnes, variance = variance * 1e6)
+  a <- calc_heritability(tonnes, n_genotypes = 20, n_rep = 3)
+  b <- calc_heritability(kilos, n_genotypes = 20, n_rep = 3)
+  expect_equal(a$ci_H2, b$ci_H2)
+  # F = 1 + 3 * 0.12 / 0.2 = 2.8 on 19 and 38 degrees of freedom
+  f <- 2.8 / qf(c(0.975, 0.025), 19, 38)
+  expect_equal(a$ci_H2, (f - 1) / (f + 2))
+  expect_equal(a$H2_mean, 0.12 / (0.12 + 0.2 / 3))
+  expect_message(none <- calc_heritability(tonnes), "n_genotypes")
+  expect_true(is.na(none$ci_H2))
+})
+
+test_that("prepare_qtl_data() reports the frequency of the rarer allele", {
+  markers <- cbind(m1 = c(0, 0, 0, 1, 2), m2 = c(2, 2, 2, 1, NA), m3 = c(1, 1, 1, 1, 1))
+  rownames(markers) <- paste0("L", 1:5)
+  qtl <- prepare_qtl_data(data.frame(id = rownames(markers), y = 1:5), markers)
+  expect_equal(unname(qtl$qc_report$minor_af), c(0.3, 0.125, 0.5))
 })

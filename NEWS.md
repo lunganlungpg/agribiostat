@@ -31,8 +31,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blocks and two whole-plot levels (`compute_error_terms()`,
   `get_error_structure()`). They now match the ANOVA table.
 
+- **`design_incomplete_block()` did not make balanced designs.** It dealt the
+  genotypes out at random, called the result "BIBD", and could plant a genotype
+  twice in one block. It now builds a balanced design where the numbers allow
+  it, and says so where they do not (`design_type` is then `"IBD"`).
+- `design_alpha_lattice()` also dealt at random; two genotypes could meet
+  in every replicate. It now uses a generating array (Patterson and Williams
+  1976) and reports how often pairs meet.
+- **The confidence interval of `calc_heritability()` depended on the unit of
+  the yield**: 0 to 1 in t/ha and 0.373 to 0.377 in kg/ha for the same trial.
+  It is now the exact interval and needs `n_genotypes` and `n_rep`.
+- `analyze_gxe()` left the interaction out of its ANOVA table, and years or
+  numbered genotypes were read as measurements or stopped the function.
+- `prepare_qtl_data()` reported the share of the rarest genotype as the minor
+  allele frequency.
+
 ### Added
 
+- `calc_heritability()` returns the heritability of genotype means, `H2_mean`.
 - `anova_table()`: the classical ANOVA table with one error line for each plot
   size, with p-values, also for split, split-split and strip plots.
   `export_results_table()` uses it, so these designs can now be exported.
