@@ -25,6 +25,8 @@ A \code{\link[=data.frame]{data.frame()}} with columns:
 \item{plot_id}{Sequential plot identifier across the whole trial.}
 \item{genotype}{Genotype label (character, "G001", "G002", ...).}
 }
+The attribute \code{"concurrence"} holds the smallest and the largest number of
+blocks that two genotypes share.
 }
 \description{
 Constructs an alpha-lattice field design suitable for large trials with
@@ -33,8 +35,10 @@ replicate contains every genotype exactly once, distributed across
 incomplete blocks of equal size.
 }
 \details{
-An alpha-lattice is a resolvable Balanced Incomplete Block Design (BIBD)
-where:
+An alpha design is a resolvable incomplete block design built from a small
+generating array, so that any two genotypes share a block as evenly as
+possible. If \code{replicates} and \code{block_size} are not larger than the number of
+blocks per replicate, two genotypes usually meet once or never. Here:
 \itemize{
 \item \eqn{v} = number of genotypes,
 \item \eqn{k} = block size (must divide \eqn{v}),
