@@ -64,6 +64,10 @@ In an augmented design:
 
 - Each **test** genotype appears in exactly one block (unreplicated).
 
+Checks and test lines are placed in one random order within each block,
+and the test lines are spread over the blocks as evenly as their number
+allows.
+
 ## References
 
 Federer, W. T. (1956). Augmented (or Hoonuiaku) designs. *Hawaiian

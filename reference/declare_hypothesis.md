@@ -71,5 +71,5 @@ summary(h)
 #> H₀: No significant difference in yield between varieties
 #> H₁: At least one variety differs in yield
 #> Significance level (α = 0.05)
-#> Declared: 2026-12-26 14:49:59
+#> Declared: 2026-12-26 14:58:01
 ```
