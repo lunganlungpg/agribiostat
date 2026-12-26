@@ -59,7 +59,9 @@ components obtained from a REML fit (e.g., via <code><a href="https://rdrr.io/pk
 <span>  <span class="va">variance_components</span>,</span>
 <span>  n_boot <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  ci_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_genotypes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_rep <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -74,8 +76,8 @@ and <code>variance</code> (numeric).  Required sources: <code>"genotype"</code> 
 
 
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
-<dd><p>Integer.  Number of bootstrap replicates for confidence
-intervals (default <code>1000L</code>; set to <code>0L</code> to skip).</p></dd>
+<dd><p>Integer.  Kept for older code: <code>0L</code> leaves out the confidence
+intervals. They are exact now and need no bootstrap.</p></dd>
 
 
 <dt id="arg-ci-level">ci_level<a class="anchor" aria-label="anchor" href="#arg-ci-level"></a></dt>
@@ -83,7 +85,15 @@ intervals (default <code>1000L</code>; set to <code>0L</code> to skip).</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer or <code>NULL</code>.  Random seed for bootstrap.</p></dd>
+<dd><p>Not used any more.</p></dd>
+
+
+<dt id="arg-n-genotypes">n_genotypes<a class="anchor" aria-label="anchor" href="#arg-n-genotypes"></a></dt>
+<dd><p>Integer.  Number of genotypes in the trial.</p></dd>
+
+
+<dt id="arg-n-rep">n_rep<a class="anchor" aria-label="anchor" href="#arg-n-rep"></a></dt>
+<dd><p>Integer.  Number of replicates (complete blocks), at least 2.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -95,13 +105,17 @@ intervals (default <code>1000L</code>; set to <code>0L</code> to skip).</p></dd>
 <dd><p>Narrow-sense heritability estimate (<code>NA</code> if additive
 variance not provided).</p></dd>
 
+<dt>H2_mean</dt>
+<dd><p>Heritability of genotype means over <code>n_rep</code> replicates,
+\(V_G / (V_G + V_E / r)\) (<code>NA</code> without <code>n_rep</code>).</p></dd>
+
 <dt>ci_H2</dt>
 <dd><p>Two-element numeric vector: lower and upper CI for
-\(H^2\) (or <code>NA</code> if <code>n_boot = 0</code>).</p></dd>
+\(H^2\) (<code>NA</code> without <code>n_genotypes</code> and <code>n_rep</code>).</p></dd>
 
 <dt>ci_h2</dt>
-<dd><p>Two-element numeric vector for \(h^2\) (<code>NA</code> if not
-computed).</p></dd>
+<dd><p>Two-element numeric vector for \(h^2\), with
+\(V_A / V_G\) taken as known (<code>NA</code> if not computed).</p></dd>
 
 <dt>variance_components</dt>
 <dd><p>The input data frame.</p></dd>
@@ -116,8 +130,10 @@ summary.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>$$H^2 = \frac{V_G}{V_G + V_E}$$
 $$h^2 = \frac{V_A}{V_G + V_E}$$</p>
-<p>Optional bootstrap confidence intervals are computed by resampling the
-ratio statistic.</p>
+<p>Variance components alone do not say how precise they are. The confidence
+interval therefore needs the size of the trial, <code>n_genotypes</code> and <code>n_rep</code>. It
+is the exact interval from the F distribution for a balanced trial in
+complete blocks (Knapp et al. 1985).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -126,6 +142,8 @@ Quantitative Genetics</em> (4th ed.). Longman.</p>
 <p>Holland, J. B., Nyquist, W. E., &amp; Cervantes-Martinez, C. T. (2003).
 Estimating and interpreting heritability for plant breeding.
 <em>Plant Breeding Reviews</em>, 22, 9–112.</p>
+<p>Knapp, S. J., Stroup, W. W., &amp; Ross, W. M. (1985). Exact confidence intervals
+for heritability on a progeny mean basis. <em>Crop Science</em>, 25(1), 192–194.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -138,9 +156,11 @@ Estimating and interpreting heritability for plant breeding.
 <span class="r-in"><span>  source   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"genotype"</span>, <span class="st">"residual"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">1.0</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">calc_heritability</span><span class="op">(</span><span class="va">vc</span>, n_boot <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">calc_heritability</span><span class="op">(</span><span class="va">vc</span>, n_genotypes <span class="op">=</span> <span class="fl">30</span>, n_rep <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">h</span><span class="op">$</span><span class="va">H2</span>  <span class="co"># 0.714...</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7142857</span>
+<span class="r-in"><span><span class="va">h</span><span class="op">$</span><span class="va">ci_H2</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5479487 0.8395188</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -54,12 +54,12 @@ writeLines(dna_lines, tmp_fasta)
 
 seqs <- read_fasta(tmp_fasta)
 print(seqs)
-#> FASTA Sequences (file24a279972169.fasta)
+#> FASTA Sequences (file23e1140042d6.fasta)
 #>   5 sequence(s)  |  type: nucleotide
 #>   Lengths: 40, 40, 40, 40, 40
 summary(seqs)
 #> FASTA Sequences Summary
-#>   File   : /tmp/RtmplybdEg/file24a279972169.fasta
+#>   File   : /tmp/RtmpmWPKea/file23e1140042d6.fasta
 #>   Type   : nucleotide
 #>   Seqs   : 5
 #>   Length : 40 - 40 (mean 40.0)
@@ -264,7 +264,7 @@ write_tree(bs, file = nex_file, format = "nexus")
 # Show first 10 lines of the NEXUS file
 cat(head(readLines(nex_file, warn = FALSE), 10), sep = "\n")
 #> #NEXUS
-#> [R-package APE, Sat Dec 26 14:31:58 2026]
+#> [R-package APE, Sat Dec 26 14:38:00 2026]
 #> 
 #> BEGIN TAXA;
 #>  DIMENSIONS NTAX = 5;

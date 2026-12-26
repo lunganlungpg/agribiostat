@@ -193,7 +193,7 @@ indicates discriminating ability)</p>
 <span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>,       <span class="fl">1.8</span>,       <span class="fl">1.0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">h_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calc_heritability.html">calc_heritability</a></span><span class="op">(</span><span class="va">vc_df</span>, n_boot <span class="op">=</span> <span class="fl">500L</span>, ci_level <span class="op">=</span> <span class="fl">0.95</span>, seed <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span></span>
+<span><span class="va">h_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calc_heritability.html">calc_heritability</a></span><span class="op">(</span><span class="va">vc_df</span>, n_genotypes <span class="op">=</span> <span class="fl">30</span>, n_rep <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">h_res</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">h_res</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Broad-sense heritability</strong>
@@ -202,7 +202,9 @@ captures all genetic effects (additive, dominance, epistasis).
 <strong>Narrow-sense heritability</strong>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>h</mi><mn>2</mn></msup><annotation encoding="application/x-tex">h^2</annotation></semantics></math>
 captures only additive effects and predicts parent-offspring
-resemblance.</p>
+resemblance. The confidence interval depends on the size of the trial,
+so it is only given with <code>n_genotypes</code> and
+<code>n_rep</code>.</p>
 </div>
 </div>
 <div class="section level2">

@@ -332,7 +332,7 @@ designs.
 - [`design_alpha_lattice()`](https://lunganlungpg.github.io/agribiostat/reference/design_alpha_lattice.md)
   : Generate an Alpha-Lattice (Resolvable Incomplete Block) Design
 - [`design_incomplete_block()`](https://lunganlungpg.github.io/agribiostat/reference/design_incomplete_block.md)
-  : Generate a General Incomplete Block Design (BIBD)
+  : Generate an Incomplete Block Design, Balanced Where Possible (BIBD)
 - [`design_augmented()`](https://lunganlungpg.github.io/agribiostat/reference/design_augmented.md)
   : Generate an Augmented Field Design
 - [`analyze_design()`](https://lunganlungpg.github.io/agribiostat/reference/analyze_design.md)

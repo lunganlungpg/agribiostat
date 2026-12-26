@@ -112,7 +112,7 @@ vc_df <- data.frame(
   variance = c(2.5,       1.8,       1.0)
 )
 
-h_res <- calc_heritability(vc_df, n_boot = 500L, ci_level = 0.95, seed = 42L)
+h_res <- calc_heritability(vc_df, n_genotypes = 30, n_rep = 3)
 print(h_res)
 summary(h_res)
 ```
@@ -120,7 +120,8 @@ summary(h_res)
 **Broad-sense heritability** $`H^2`$ captures all genetic effects
 (additive, dominance, epistasis). **Narrow-sense heritability** $`h^2`$
 captures only additive effects and predicts parent-offspring
-resemblance.
+resemblance. The confidence interval depends on the size of the trial,
+so it is only given with `n_genotypes` and `n_rep`.
 
 ## QTL Mapping
 

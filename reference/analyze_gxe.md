@@ -51,7 +51,8 @@ An S3 object of class `gxe_result` with components:
 
 - anova_table:
 
-  ANOVA table (data frame) from the two-way model.
+  ANOVA table (data frame) from the two-way model. It has a line for the
+  interaction if there are replicates.
 
 - response:
 

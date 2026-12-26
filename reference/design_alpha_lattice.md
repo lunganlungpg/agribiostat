@@ -50,10 +50,16 @@ A [`data.frame()`](https://rdrr.io/r/base/data.frame.html) with columns:
 
   Genotype label (character, "G001", "G002", ...).
 
+The attribute `"concurrence"` holds the smallest and the largest number
+of blocks that two genotypes share.
+
 ## Details
 
-An alpha-lattice is a resolvable Balanced Incomplete Block Design (BIBD)
-where:
+An alpha design is a resolvable incomplete block design built from a
+small generating array, so that any two genotypes share a block as
+evenly as possible. If `replicates` and `block_size` are not larger than
+the number of blocks per replicate, two genotypes usually meet once or
+never. Here:
 
 - \\v\\ = number of genotypes,
 
@@ -80,12 +86,12 @@ incomplete block designs. *Biometrika*, 63(1), 83–92.
 d <- design_alpha_lattice(20L, 4L, 3L, seed = 42L)
 head(d)
 #>   rep block plot_id genotype
-#> 1   1     1       1     G017
-#> 2   1     1       2     G005
-#> 3   1     1       3     G001
-#> 4   1     1       4     G010
-#> 5   1     2       5     G004
-#> 6   1     2       6     G002
+#> 1   1     1       1     G013
+#> 2   1     1       2     G003
+#> 3   1     1       3     G011
+#> 4   1     1       4     G012
+#> 5   1     2       5     G007
+#> 6   1     2       6     G009
 nrow(d) # 20 * 3 = 60
 #> [1] 60
 ```
